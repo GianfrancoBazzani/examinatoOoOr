@@ -1535,9 +1535,38 @@ The description of an exam, a question, an answer option, and an explanation are
 - The component never puts a block element in a `<p>`. A refused link or image is plain text.
 - Footnotes are not supported.
 
+### 13.13 Leaderboard row
+
+The leaderboard of an exam (spec 17.3 and 17.4) is a grouped list (section 11.4) with one row with two lines for each student.
+
+```html
+<ul role="list" class="overflow-hidden rounded-card bg-surface">
+  <li class="group flex min-h-16 items-center gap-3 px-4">
+    <span class="numeral w-8 flex-none text-center text-headline text-ink-muted">1</span>
+    <span aria-hidden="true" class="grid size-11 flex-none place-items-center rounded-full bg-fill text-headline">AB</span>
+    <span class="flex min-w-0 flex-1 items-center justify-between gap-3 border-b border-separator py-3 group-last:border-b-0">
+      <span class="block min-w-0">
+        <span class="flex min-w-0 items-center gap-2">
+          <span class="truncate text-headline">Ana B.</span>
+          <!-- optional: the chip "You" (section 11.2, tone In progress), flex-none -->
+        </span>
+        <span class="block truncate text-footnote text-ink-muted">31:02 · attempt 1</span>
+      </span>
+      <span class="numeral flex-none text-title-3 text-score">98<span class="text-footnote text-ink-muted">%</span></span>
+    </span>
+  </li>
+</ul>
+```
+
+- At the start: the rank as `numeral text-headline text-ink-muted` with a fixed width (`w-8 text-center`), thus the names of all rows start at the same place. Then the avatar of section 11.17 with the initials.
+- Then the name (`truncate text-headline`) with an optional chip, and the second line (`truncate text-footnote text-ink-muted`): the duration and the number of the attempt.
+- At the end: the percent as `numeral text-title-3 text-score`. The unit `%` is gray (`text-footnote text-ink-muted`), as each unit after a metric number.
+- The separator starts at the name, not at the rank. The row is not a link.
+- A long name is cut with `truncate`. The chip, the rank, and the percent are never cut.
+
 ### 13.14 Exam facts
 
-The exam page (spec 13.2) shows the facts of the exam in one card, below the title and the description. Section 13.13 is reserved for the leaderboard row.
+The exam page (spec 13.2) shows the facts of the exam in one card, below the title and the description.
 
 ```html
 <ul role="list" class="mt-6 grid grid-cols-2 gap-x-4 gap-y-3 rounded-card bg-surface p-4 text-headline md:grid-cols-4 lg:p-5">
@@ -2163,5 +2192,7 @@ Not tested:
 | 2026-11-27 | The result chip of the review card is in the line of the eyebrow, immediately before the copy button. Thus the two items at the top right of the card do not take the same place | Design |
 | 2026-11-27 | In a review state, the words at the end of an option go below the text on a narrow screen. The one-line recipe overflowed at 320px | Design |
 | 2026-11-27 | The word at the end of a review row of the results page is `text-footnote font-semibold`, not the size of the value at the end of a row of section 11.4. "Question N" is never cut | Design |
+| 2026-11-27 | The leaderboard row is a row with two lines of the grouped list: the rank (`w-8`) and the avatar at the start, the name and `31:02 · attempt 2` in the middle, and the percent in the Score color at the end | Design |
+| 2026-11-27 | A disabled switch has the opacity of a disabled button (40%) on its track | Design |
 
 "Owner" is a decision of the product owner. "Design" is a design decision that the owner can change.
