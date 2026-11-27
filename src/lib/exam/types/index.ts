@@ -47,9 +47,25 @@ const MODULE_BY_TYPE = Object.fromEntries(
   TYPE_MODULES.map((typeModule) => [typeModule.type, typeModule]),
 ) as Record<Question["type"], TypeModule>;
 
+// The parts of a type that the other code uses (spec 8.6): the instruction for
+// the student, the points rule (part 4), and the Markdown text of the copy
+// button (part 5).
+export type QuestionTypeParts = {
+  instruction: string;
+  isCorrect(question: Question, selected: string[]): boolean;
+  markdownAnswerLines(question: Question, selected: string[]): string;
+};
+
 export const QUESTION_TYPES = Object.fromEntries(
-  TYPE_MODULES.map((typeModule) => [typeModule.type, { instruction: typeModule.instruction }]),
-) as Record<Question["type"], { instruction: string }>;
+  TYPE_MODULES.map((typeModule): [Question["type"], QuestionTypeParts] => [
+    typeModule.type,
+    {
+      instruction: typeModule.instruction,
+      isCorrect: typeModule.isCorrect,
+      markdownAnswerLines: typeModule.markdownAnswerLines,
+    },
+  ]),
+) as Record<Question["type"], QuestionTypeParts>;
 
 // The rules of the type of the question over the input. A question with no
 // known type has no rules here: its "type" field already has an error.

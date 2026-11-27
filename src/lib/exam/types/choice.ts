@@ -1,6 +1,7 @@
 import { z } from "zod";
+import { optionLetter } from "@/lib/exam/letters";
 import { fieldRule, isRecord, type RuleIssue } from "@/lib/exam/messages";
-import type { PublicQuestion, Question } from "@/lib/exam/types";
+import type { Option, PublicQuestion, Question } from "@/lib/exam/types";
 
 // The two choice types (spec 8.3) are equal except for the rule of the correct
 // options and the instruction for the student.
@@ -106,6 +107,43 @@ function toPublic(question: Question): PublicQuestion {
   };
 }
 
+// The points rule (spec 15.1): the selected options are exactly the correct
+// options. A single_choice question has one correct option, thus the same rule
+// covers both types. The order of the selected ids has no effect.
+function isCorrect(question: Question, selected: string[]): boolean {
+  const chosen = new Set(selected);
+  const correctIds = question.options.filter((option) => option.correct).map((option) => option.id);
+  return chosen.size === correctIds.length && correctIds.every((id) => chosen.has(id));
+}
+
+// An option with more than one line stays one item of the list: its other
+// lines get the indent of the item. An empty line stays empty.
+function listItem(index: number, text: string): string {
+  const lines = text
+    .split(/\r?\n/)
+    .map((line, lineIndex) => (lineIndex === 0 || line === "" ? line : `  ${line}`));
+  return `- **${optionLetter(index)}.** ${lines.join("\n")}`;
+}
+
+// The letters of the matching options with commas, in the order of the options.
+function lettersOf(question: Question, matches: (option: Option) => boolean): string {
+  return question.options
+    .flatMap((option, index) => (matches(option) ? [optionLetter(index)] : []))
+    .join(", ");
+}
+
+// The option list, "My answer", and "Correct answer" of spec 16.1.
+function markdownAnswerLines(question: Question, selected: string[]): string {
+  const list = question.options.map((option, index) => listItem(index, option.text)).join("\n");
+  const myLetters = lettersOf(question, (option) => selected.includes(option.id));
+  const myAnswer =
+    selected.length === 0
+      ? "none (not answered)"
+      : `${myLetters || "none"} (${isCorrect(question, selected) ? "correct" : "incorrect"})`;
+  const correctAnswer = lettersOf(question, (option) => option.correct);
+  return [list, `**My answer:** ${myAnswer}`, `**Correct answer:** ${correctAnswer}`].join("\n\n");
+}
+
 export const singleChoice = {
   type: "single_choice",
   instruction: "Choose one answer.",
@@ -116,6 +154,8 @@ export const singleChoice = {
       : `a single_choice question must have exactly one option with "correct": true. This question has ${count}.`,
   ),
   toPublic,
+  isCorrect,
+  markdownAnswerLines,
 } as const;
 
 export const multipleChoice = {
@@ -128,4 +168,6 @@ export const multipleChoice = {
       : `a multiple_choice question must have one or more options with "correct": true. This question has 0.`,
   ),
   toPublic,
+  isCorrect,
+  markdownAnswerLines,
 } as const;
