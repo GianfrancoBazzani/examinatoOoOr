@@ -2,10 +2,13 @@
 export function PageHeader({
   title,
   eyebrow,
+  lang,
   children,
 }: {
   title: string;
   eyebrow?: string;
+  /** The language of the title, for example the language of an exam. */
+  lang?: string;
   children?: React.ReactNode;
 }) {
   return (
@@ -14,7 +17,7 @@ export function PageHeader({
         {eyebrow ? (
           <p className="text-footnote font-semibold uppercase tracking-wide text-ink/60">{eyebrow}</p>
         ) : null}
-        <h1 className="text-large-title lg:text-display">{title}</h1>
+        <h1 lang={lang} className="break-words text-large-title lg:text-display">{title}</h1>
       </div>
       {children}
     </header>
