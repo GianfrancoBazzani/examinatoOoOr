@@ -15,6 +15,20 @@
       "when": 1795797307969,
       "tag": "0001_enable-rls-auth",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795801026603,
+      "tag": "0002_material_zaladane",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1795801029407,
+      "tag": "0003_enable-rls-exams",
+      "breakpoints": true
     }
   ]
 }
