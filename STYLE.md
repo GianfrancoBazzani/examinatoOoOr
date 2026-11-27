@@ -579,7 +579,7 @@ For the change of page, read `node_modules/next/dist/docs/01-app/02-guides/view-
 | 28px | In a large round glass button |
 
 - An icon takes the color of its text: `currentColor`.
-- An icon that is decoration has `aria-hidden="true"`. This is the default of the package.
+- Set `aria-hidden` on each icon that is only decoration. The package does not set it by default.
 - An icon that is the only content of a button needs a name: give the button an `aria-label`.
 - An icon that gives information with no text next to it needs a text alternative: add a `<span class="sr-only">` with the text.
 - **Icon tile:** a square with an icon in it, at the start of a row. Classes: `grid size-8 flex-none place-items-center rounded-tile bg-fill` for a row with one line, and `size-10` for a row with two lines. All tiles are neutral.
@@ -1920,6 +1920,7 @@ Replace the content of the file with this block.
 ```tsx
 import type { Metadata, Viewport } from "next";
 import { Geist_Mono, Inter, SN_Pro } from "next/font/google";
+import { ThemeSync } from "@/components/theme-sync";
 import "./globals.css";
 
 const inter = Inter({
@@ -1969,6 +1970,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body className="flex min-h-full flex-col bg-canvas px-safe font-sans text-body text-ink">
+        <ThemeSync />
         {children}
       </body>
     </html>
@@ -2010,6 +2012,7 @@ Date of the tests: 2026-11-27.
 | The HTML recipes of sections 6, 7, 11, and 13, rendered in Chrome in the two themes | Examined on screenshots |
 | The ring component, rendered in Chrome from a Next.js build, in the two themes | Examined on screenshots |
 | The ring colors for red-green color blindness | Calculated with a simulation |
+| The `@phosphor-icons/react` package (2.1.10) in this project, on 2026-11-27 | Pass. It builds in Server and Client Components. It does not set `aria-hidden` by default (section 10) |
 
 Not tested:
 
@@ -2018,7 +2021,6 @@ Not tested:
 - Screen readers and the keyboard
 - The contrast themes of Windows
 - The setting for less transparency
-- The `@phosphor-icons/react` package in this project
 
 ---
 

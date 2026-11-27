@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Geist_Mono, Inter, SN_Pro } from "next/font/google";
+import { ThemeSync } from "@/components/theme-sync";
 import "./globals.css";
 
 const inter = Inter({
@@ -49,6 +50,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body className="flex min-h-full flex-col bg-canvas px-safe font-sans text-body text-ink">
+        <ThemeSync />
         {children}
       </body>
     </html>
