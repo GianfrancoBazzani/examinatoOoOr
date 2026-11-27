@@ -2,15 +2,12 @@
 
 import { unstable_rethrow } from "next/navigation";
 import { useRef, useState } from "react";
-import { Banner } from "@/components/ui/banner";
-import { Button, buttonClass } from "@/components/ui/button";
+import { ActionErrorBanner, SIGNED_OUT, type ActionError } from "@/components/exams/action-error-banner";
+import { useResetWhenShown } from "@/components/exams/use-reset-when-shown";
+import { Button } from "@/components/ui/button";
 import { Sheet } from "@/components/ui/sheet";
 import { startAttemptAction } from "@/lib/actions/attempts";
 import { formatMinutes } from "@/lib/format";
-
-export type ActionError = { title: string; signIn: boolean };
-
-export const SIGNED_OUT: ActionError = { title: "You are signed out. Sign in again.", signIn: true };
 
 const REASONS: Record<"no_attempts_left" | "closed" | "not_found", ActionError> = {
   no_attempts_left: { title: "You used all attempts", signIn: false },
@@ -22,24 +19,6 @@ const NO_CONNECTION: ActionError = {
   title: "The app cannot reach the server. Check your connection and try again.",
   signIn: false,
 };
-
-/** The banner of an error of a button of the exam page. "Signed out" has a link to the sign-in page. */
-export function ActionErrorBanner({ error }: { error: ActionError }): React.JSX.Element {
-  return (
-    <Banner
-      tone="danger"
-      title={error.title}
-      action={
-        error.signIn ? (
-          // A full page load: the sign-in page starts with no state of this page.
-          <a href="/sign-in" className={buttonClass("gray", "sm")}>
-            Sign in
-          </a>
-        ) : null
-      }
-    />
-  );
-}
 
 /**
  * True for the redirect of a Server Action. Next.js rejects the promise of the
@@ -73,6 +52,13 @@ export function StartExamButton({
   const [error, setError] = useState<ActionError | null>(null);
   // A second press in the same frame does not see the state yet.
   const running = useRef(false);
+
+  // After a start that opened the runner, Back shows this page again: the button is usable.
+  useResetWhenShown(() => {
+    running.current = false;
+    setBusy(false);
+    setOpen(false);
+  });
 
   async function start() {
     if (running.current) return;

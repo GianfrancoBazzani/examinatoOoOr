@@ -1,7 +1,8 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { ActionErrorBanner, SIGNED_OUT, type ActionError } from "@/components/exams/start-exam-button";
+import { ActionErrorBanner, SIGNED_OUT, type ActionError } from "@/components/exams/action-error-banner";
+import { useResetWhenShown } from "@/components/exams/use-reset-when-shown";
 import { Button } from "@/components/ui/button";
 import type { ApiErrorBody, SubmitBody } from "@/lib/attempt-api";
 
@@ -23,6 +24,12 @@ export function ShowResultsButton({ attemptId }: { attemptId: string }): React.J
   const [error, setError] = useState<ActionError | null>(null);
   // A second press in the same frame does not see the state yet.
   const running = useRef(false);
+
+  // After the results page opened, Back can show this page from the cache: the button is usable.
+  useResetWhenShown(() => {
+    running.current = false;
+    setBusy(false);
+  });
 
   async function onClick() {
     if (running.current) return;

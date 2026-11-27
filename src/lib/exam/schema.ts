@@ -25,15 +25,18 @@ const MAX_DOCUMENT_BYTES = 524_288; // 512 KB
 const ROOT_PATH = "(document)";
 const UNKNOWN_FIELD_MESSAGE = "this field is not permitted. Remove it or correct its name.";
 
+/** The slug of an exam (spec 8.2): 3 to 64 lowercase letters, digits, and single hyphens. */
+export const examSlugSchema = z
+  .string(fieldRule("use 3 to 64 lowercase letters, digits, and single hyphens."))
+  .min(3)
+  .max(64)
+  .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/);
+
 const examSchema = z
   .strictObject(
     {
       schemaVersion: z.literal(1, fieldRule("use 1. It is the only version of the format.")),
-      slug: z
-        .string(fieldRule("use 3 to 64 lowercase letters, digits, and single hyphens."))
-        .min(3)
-        .max(64)
-        .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/),
+      slug: examSlugSchema,
       title: z.string(fieldRule("write 1 to 120 characters.")).trim().min(1).max(120),
       description: z
         .string(fieldRule("write at most 2,000 characters of Markdown, or remove the field."))
