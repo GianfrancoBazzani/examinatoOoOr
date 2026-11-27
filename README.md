@@ -13,13 +13,15 @@ Only the owner can do these steps, because they need the accounts of the owner.
 | 3 | Select a Supabase region near the students. Set the function region of the Vercel project to the nearest region | Part 1 |
 | 4 | In the Supabase project, turn the Data API off | Part 1 |
 | 5 | Make `BETTER_AUTH_SECRET` and `CRON_SECRET` and add them to Vercel. Set `BETTER_AUTH_URL` to the production address | Part 1 |
-| 6 | Get the variables for local work with `vercel env pull`. Add a local `BETTER_AUTH_SECRET` to `.env.local` | Part 1 |
+| 6 | Get the variables for local work with `vercel env pull`. Add the local-only values to `.env.local` | Part 1 |
 | 7 | In the settings of the Vercel team, turn off the use of the project content for AI model training | Part 1 |
 | 8 | Make `MCP_ADMIN_TOKEN` and add it to Vercel. Add a different local value to `.env.local` | Part 2 |
-| 9 | Connect the agent and call `get_exam_schema` | Part 2 |
+| 9 | Install the packages and apply the database schema: `pnpm install`, then `pnpm db:migrate` | Part 1 |
+| 10 | Deploy to production. Check that `/api/auth/ok` answers and that a sign-up of a test account works | Part 1 |
+| 11 | Connect the agent and call `get_exam_schema` | Part 2 |
 
+- Do the steps in this order. A deployment on an empty database starts, and `/api/auth/ok` answers, but each sign-up and each page that reads data fails.
 - A change of an environment variable has an effect only after a new deployment.
-- After the first deployment, check that `GET /api/auth/ok` answers: `curl https://<production domain>/api/auth/ok`.
 
 ### 1. Install the Vercel CLI and link the repository
 
@@ -80,14 +82,23 @@ Do not set `BETTER_AUTH_URL` for Preview: Better Auth then takes the address fro
 vercel env pull .env.local
 ```
 
-This command replaces `.env.local`. Values of the type "Secret" are not in the file. Then add the local values at the end of `.env.local`:
+This command replaces `.env.local`. Values of the type "Secret" are not in the file, and values that are set only for Production are not in it. Thus, after each `vercel env pull`, add all local-only values again at the end of `.env.local`:
+
+| Variable | Local value |
+| --- | --- |
+| `BETTER_AUTH_SECRET` | A value that is different from the value of production: `openssl rand -base64 32` |
+| `BETTER_AUTH_URL` | `http://localhost:3000` |
+| `MCP_ADMIN_TOKEN` | A value that is different from the value of production: `openssl rand -hex 32` (step 8) |
+| `CRON_SECRET` | `openssl rand -hex 16`. Necessary only for a call of the maintenance job by hand |
+| `POSTGRES_URL` and `POSTGRES_URL_NON_POOLING` | Only for the local database: the values of [Local database](#local-database). The pull writes the addresses of Supabase |
 
 ```bash
 echo "BETTER_AUTH_SECRET=$(openssl rand -base64 32)" >> .env.local
 echo "BETTER_AUTH_URL=http://localhost:3000" >> .env.local
+echo "CRON_SECRET=$(openssl rand -hex 16)" >> .env.local
 ```
 
-Use a value for local work that is different from the value of production.
+Add `MCP_ADMIN_TOKEN` with the command of step 8. A new local token also needs a change of the token that the agent uses for local work.
 
 ### 7. Turn off AI model training
 
@@ -112,7 +123,38 @@ echo "MCP_ADMIN_TOKEN=$(openssl rand -hex 32)" >> .env.local
 - Do not set `MCP_ADMIN_TOKEN` for Preview. The standard Deployment Protection of Vercel puts the preview deployments behind a login, and then an agent cannot call them.
 - A change of the variable has an effect only after a new deployment.
 
-### 9. Connect the agent
+### 9. Apply the database schema
+
+```bash
+pnpm install
+pnpm db:migrate
+```
+
+- `pnpm db:migrate` reads `POSTGRES_URL_NON_POOLING` and `POSTGRES_CA_CERT` from `.env.local`. It applies the migrations of `drizzle/` to the Supabase database.
+- This is the first TLS connection to Supabase. If it fails with an error of the certificate, check that `POSTGRES_CA_CERT` in `.env.local` contains the full PEM text of the certificate that you downloaded in step 2.
+- `.env.local` must contain the addresses of Supabase, not the addresses of the local database.
+
+### 10. Deploy to production
+
+```bash
+vercel deploy --prod
+```
+
+- The build reads the environment variables (`src/lib/env.ts`). When `POSTGRES_URL` is not on `localhost` or `127.0.0.1`, the build fails until `POSTGRES_CA_CERT` is set in that environment of Vercel. The message names the variable.
+- `BETTER_AUTH_URL` must be exactly the address that the students use. With a different address of the same deployment (for example the `*.vercel.app` alias next to a custom domain), the origin checks refuse the sign-in and the saves of the runner.
+
+Then do the checks:
+
+1. `GET /api/auth/ok` answers: `curl https://<production domain>/api/auth/ok`. This check does not use the database.
+2. A sign-up of a test account at `https://<production domain>/sign-up` works. This check proves the connection to the database. Delete the test account later (refer to [Operation rules](#operation-rules)).
+
+#### Checks after the first deployment
+
+- After a sign-in, the `rate_limit` table (table editor of the Supabase dashboard) has a row whose `key` starts with an IP address, not with `no-trusted-ip`.
+- Vercel accepts the `schedules` block of `vercel.json`: the deployment succeeds with no error about it. If not, use the daily Cron Job of [Maintenance job](#maintenance-job).
+- Do one exam in the runner through the production address: the saves and the submit succeed.
+
+### 11. Connect the agent
 
 Keep the token in an environment variable of your computer, for example `EXAMINATOOOOOR_MCP_TOKEN` in the profile of your shell. Then the token is not in the history of the shell. Example for Claude Code:
 
@@ -150,7 +192,8 @@ The answer lists eight tools: the seven exam tools and `create_password_reset_li
 | `MCP_ADMIN_TOKEN` | MCP server | Production and local | A different value for each. Make it with `openssl rand -hex 32` (part 2) |
 | `CRON_SECRET` | Maintenance job | Production | 16 characters or more. Vercel sends it with each scheduled request |
 
-- `src/lib/env.ts` validates all variables. If one is missing or incorrect, the app stops with a message that names the variable.
+- `src/lib/env.ts` validates all variables. The app and the build stop with a message that names the variable when a necessary variable is missing or when a value is incorrect. The necessary variables are `POSTGRES_URL`, `BETTER_AUTH_SECRET`, and `POSTGRES_CA_CERT` when the database is not on `localhost`.
+- `MCP_ADMIN_TOKEN` and `CRON_SECRET` are optional. Without them, the app operates, but `/api/mcp` and `/api/cron/maintenance` refuse all requests.
 - No variable has the prefix `NEXT_PUBLIC_`. The browser gets none of them.
 - `.env.local` holds the local values. Git ignores all `.env` files.
 
@@ -222,10 +265,10 @@ The app sends no email. A student who forgot the password asks you, and you make
 6. Send the URL in an email to the email address of the account, and to no other address. Thus only a person who can read that mailbox can use the link.
 7. The student opens the URL. The app checks the link and opens the page "Set a new password".
 8. The student types a new password and selects "Save password".
-9. The app stores the new password, makes the link unusable, and ends all sessions of the account on all devices. The student signs in with the new password.
+9. The app stores the new password, makes all links of the account unusable, and ends all sessions of the account on all devices. The student signs in with the new password.
 
 - A link works one time and for 24 hours. A used or expired link shows "This link is not valid. Ask for a new link." Then make a new link.
-- A new link does not stop an older link that is not used. Each link works until it is used or expires. Thus do not send more than one link for one request.
+- A reset stops all other links of the account. A change of the password in the profile also stops them. Before that, each link works until it is used or expires.
 - **A reset link gives access to the account.** The result of the tool stays in the records of the agent (the conversation and its transcripts). Keep those records private.
 - The app never writes a reset link or its token to its log. The log line of a call has only the tool name, the result, and the duration.
 - The request log of Vercel shows the path of a link that a student opened, with its token, for 1 hour. Only you can read that log. A used link does not work again.

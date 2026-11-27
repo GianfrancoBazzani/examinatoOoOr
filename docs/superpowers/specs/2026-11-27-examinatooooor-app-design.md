@@ -904,6 +904,7 @@ The app has no email service. The owner makes a reset link with the MCP tool `cr
 Rules:
 
 - A link works one time and for 24 hours.
+- A reset stops all other links of the account: `onPasswordReset` deletes the `verification` rows of the user. A change of the password in the profile (`/change-password`) also deletes them.
 - If the token is not valid, the page shows "This link is not valid. Ask for a new link."
 - `/forgot-password` is a static page. It tells the student to ask the administrator of the app for a reset link.
 - A reset link gives access to an account. The result of the tool stays in the records of the agent, thus the owner must keep those records private.
@@ -1611,10 +1612,12 @@ Only the owner can do these steps, because they need the accounts of the owner. 
 | 3 | Select a Supabase region near the students. Set the function region of the Vercel project to the nearest region. The default region of Vercel is in the United States | Part 1 |
 | 4 | In the Supabase project, turn the Data API off: Integrations, then Data API, then "Enable Data API" | Part 1 |
 | 5 | Make `BETTER_AUTH_SECRET` and `CRON_SECRET` and add them to Vercel. Set `BETTER_AUTH_URL` to the production address | Part 1 |
-| 6 | Get the variables for local work with `vercel env pull`. Add a local `BETTER_AUTH_SECRET` to `.env.local` | Part 1 |
+| 6 | Get the variables for local work with `vercel env pull`. Add the local-only values to `.env.local` | Part 1 |
 | 7 | In the settings of the Vercel team, turn off the use of the project content for AI model training | Part 1 |
 | 8 | Make `MCP_ADMIN_TOKEN` and add it to Vercel. Add a different local value to `.env.local` | Part 2 |
-| 9 | Connect the agent (section 12.5) and call `get_exam_schema` | Part 2 |
+| 9 | Install the packages and apply the database schema: `pnpm install`, then `pnpm db:migrate` (section 20.6). This is the first TLS connection to Supabase | Part 1 |
+| 10 | Deploy to production. Check that `/api/auth/ok` answers and that a sign-up of a test account works. Then do the checks after the first deployment (README) | Part 1 |
+| 11 | Connect the agent (section 12.5) and call `get_exam_schema` | Part 2 |
 
 How to make a secret and add it to Vercel:
 
@@ -1625,7 +1628,7 @@ vercel env add MCP_ADMIN_TOKEN --environment production --type secret
 
 - This form of the command needs the Vercel CLI 64.6 or later. The dashboard of Vercel can also add a variable.
 - A change of an environment variable has an effect only after a new deployment.
-- After the first deployment of part 1, check that `GET /api/auth/ok` answers.
+- After the first deployment of part 1, check that `GET /api/auth/ok` answers and that a sign-up of a test account works. `/api/auth/ok` does not use the database.
 
 ### 20.4 Database connection
 
