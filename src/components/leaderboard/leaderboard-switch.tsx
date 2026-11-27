@@ -8,7 +8,8 @@ import { setLeaderboardEntryAction } from "@/lib/actions/leaderboard";
 
 /**
  * The switch of spec 17.1. It shows the state that the server confirmed. While
- * the action runs, it shows the requested position and is disabled. If the
+ * the action runs, it shows the requested position and is disabled with
+ * `aria-disabled` (it keeps the keyboard focus, STYLE 11.10). If the
  * action fails, it goes back to the state of the answer (or to its previous
  * position) and a banner tells the student. Thus a student never sees "off"
  * while the entry exists.

@@ -52,7 +52,9 @@ async function LeaderboardList() {
               <TrophyIcon size={20} />
             </span>
             <span className="flex min-w-0 flex-1 items-center justify-between gap-3 border-b border-separator py-3.5 group-last:border-b-0">
-              <span className="truncate">{board.title}</span>
+              <span lang={board.language} className="truncate">
+                {board.title}
+              </span>
               <span className="flex flex-none items-center gap-1 text-ink-muted">
                 {plural(board.entryCount, "student", "students")}
                 <CaretRightIcon aria-hidden weight="bold" size={13} className="text-ink-faint" />

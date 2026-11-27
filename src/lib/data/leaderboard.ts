@@ -156,9 +156,11 @@ const loadBoard = cache(async (slug: string): Promise<Board | null> => {
 });
 
 /** The published exams with one or more entries, the exam that was published last first (spec 17.4). */
-export async function listLeaderboards(): Promise<{ slug: string; title: string; entryCount: number }[]> {
+export async function listLeaderboards(): Promise<
+  { slug: string; title: string; language: string; entryCount: number }[]
+> {
   return db
-    .select({ slug: exam.slug, title: examVersion.title, entryCount: count() })
+    .select({ slug: exam.slug, title: examVersion.title, language: examVersion.language, entryCount: count() })
     .from(exam)
     .innerJoin(examVersion, currentVersion)
     .innerJoin(leaderboardEntry, eq(leaderboardEntry.examId, exam.id))

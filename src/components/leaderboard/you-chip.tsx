@@ -13,5 +13,10 @@ export async function YouChip({ slug, position }: { slug: string; position: numb
   if (!session) return null;
   const viewer = await getLeaderboardViewer(session.user.id, slug);
   if (viewer?.position !== position) return null;
-  return <Chip tone="accent">You</Chip>;
+  // STYLE 13.13: the chip is never cut.
+  return (
+    <span className="flex flex-none">
+      <Chip tone="accent">You</Chip>
+    </span>
+  );
 }
