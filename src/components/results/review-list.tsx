@@ -1,0 +1,71 @@
+import type { Icon } from "@phosphor-icons/react";
+import { CaretRightIcon, CheckIcon, FlagIcon, MinusIcon, XIcon } from "@phosphor-icons/react/ssr";
+import Link from "next/link";
+import { reviewPath } from "@/lib/attempt-api";
+import type { ResultsData } from "@/lib/data/results";
+import type { QuestionResult } from "@/lib/exam/score";
+
+// STYLE 13.8: the status badge at the start of a row and the status as a word at the end.
+// The badge has no text alternative: the word says the same.
+const RESULT: Record<QuestionResult, { badge: string; Icon: Icon; word: string; wordClass: string }> = {
+  correct: { badge: "bg-success-solid text-on-success", Icon: CheckIcon, word: "Correct", wordClass: "text-success" },
+  incorrect: { badge: "bg-danger-solid text-on-danger", Icon: XIcon, word: "Incorrect", wordClass: "text-danger" },
+  not_answered: { badge: "bg-fill text-ink", Icon: MinusIcon, word: "Not answered", wordClass: "text-ink-muted" },
+};
+
+/**
+ * The review list of the results page (spec 15.2 and STYLE 13.8): a grouped list (STYLE 11.4)
+ * with one row for each question, in the order of the document. A row opens the review of
+ * its question. It shows only the result of each question, no part of the answer key.
+ */
+export function ReviewList({
+  slug,
+  attemptId,
+  language,
+  rows,
+}: {
+  slug: string;
+  attemptId: string;
+  language: string;
+  rows: ResultsData["rows"];
+}): React.JSX.Element {
+  return (
+    <ul role="list" className="overflow-hidden rounded-card bg-surface">
+      {rows.map((row) => {
+        const result = RESULT[row.result];
+        return (
+          <li key={row.number} className="group">
+            <Link
+              href={reviewPath(slug, attemptId, row.number)}
+              className="pressable hoverable flex min-h-16 items-center gap-3 px-4 -outline-offset-2"
+            >
+              <span aria-hidden className={`grid size-7 flex-none place-items-center rounded-full ${result.badge}`}>
+                <result.Icon weight="bold" size={16} />
+              </span>
+              <span className="flex min-w-0 flex-1 items-center justify-between gap-3 border-b border-separator py-3 group-last:border-b-0">
+                <span className="block min-w-0">
+                  <span className="flex min-w-0 items-center gap-1">
+                    <span className="truncate text-headline">
+                      Question {row.number}
+                      {row.flagged ? <span className="sr-only">, flagged</span> : null}
+                    </span>
+                    {row.flagged ? (
+                      <FlagIcon aria-hidden weight="fill" size={16} className="flex-none text-warning" />
+                    ) : null}
+                  </span>
+                  <span lang={language} className="block truncate text-footnote text-ink-muted">
+                    {row.excerpt}
+                  </span>
+                </span>
+                <span className="flex flex-none items-center gap-1">
+                  <span className={`text-footnote font-semibold ${result.wordClass}`}>{result.word}</span>
+                  <CaretRightIcon aria-hidden weight="bold" size={13} className="text-ink-faint" />
+                </span>
+              </span>
+            </Link>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}

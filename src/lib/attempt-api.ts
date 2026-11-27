@@ -47,6 +47,11 @@ export function resultsPath(slug: string, attemptId: string): string {
   return `/exams/${slug}/results/${attemptId}`;
 }
 
+/** The review of one question; `number` is its position in the document, from 1. */
+export function reviewPath(slug: string, attemptId: string, number: number): string {
+  return `${resultsPath(slug, attemptId)}/questions/${number}`;
+}
+
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** True for a uuid in its usual form. A query with another text would fail in Postgres. */
