@@ -784,6 +784,8 @@ The page header scrolls with the page. The `<h1>` has `break-words`, thus a long
 - The full row is the `<label>`, thus the full row is the touch target and the text is the name of the switch.
 - The switch is blue when it is on. It is not green, because green means correct.
 - The switch that is off has an edge in `border`, thus the student can see its shape.
+- Disabled (for example while the change is saved): set `disabled` on the input. The track adds `group-has-[:disabled]:opacity-40`, the value of a disabled button (section 11.1).
+- Help text goes below the row, not in the `<label>`. Connect it with `aria-describedby` (section 11.9).
 
 ### 11.11 Segmented control
 
