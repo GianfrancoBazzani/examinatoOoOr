@@ -2,7 +2,7 @@ import "server-only";
 import { isDeepStrictEqual } from "node:util";
 import { and, asc, count, desc, eq, inArray, sql } from "drizzle-orm";
 import { db, type Tx } from "@/lib/db/client";
-import { attempt, exam, examVersion } from "@/lib/db/schema";
+import { attempt, exam, examVersion, leaderboardEntry } from "@/lib/db/schema";
 import { buildQuestionIndex, examTotals, type ExamDocument } from "@/lib/exam/schema";
 import { canChangeStatus, type ExamStatus } from "@/lib/exam/status";
 
@@ -26,8 +26,8 @@ export type AdminExamSummary = {
   updatedAt: string;
 };
 
-// The tables `attempt` and `leaderboard_entry` come in part 3 and part 4.
-// Those parts replace only the bodies of these two functions.
+// The counts of the list and of the deletion. Each function uses the client
+// that it gets: in a transaction, the client of that transaction (spec 10.3).
 
 /** The number of attempts of each exam id. */
 async function countAttempts(client: DbClient, examIds: string[]): Promise<Map<string, number>> {
@@ -47,7 +47,15 @@ async function countLeaderboardEntries(
   client: DbClient,
   examIds: string[],
 ): Promise<Map<string, number>> {
-  return new Map(examIds.map((id) => [id, 0]));
+  const counts = new Map(examIds.map((id) => [id, 0]));
+  if (examIds.length === 0) return counts;
+  const rows = await client
+    .select({ examId: leaderboardEntry.examId, entries: count() })
+    .from(leaderboardEntry)
+    .where(inArray(leaderboardEntry.examId, examIds))
+    .groupBy(leaderboardEntry.examId);
+  for (const row of rows) counts.set(row.examId, row.entries);
+  return counts;
 }
 
 /** The values of a new `exam_version` row, from the document. */

@@ -19,6 +19,21 @@ export function formatDuration(seconds: number): string {
   return hours > 0 ? `${hours}:${String(minutes).padStart(2, "0")}:${rest}` : `${minutes}:${rest}`;
 }
 
+/**
+ * The initials of a display name, uppercase: "Ana B." gives "AB" (the first
+ * and the last word), one word gives its first two letters, and a name with
+ * no letter gives "?". Punctuation does not count as a letter.
+ */
+export function initials(name: string): string {
+  const words = name
+    .split(/\s+/)
+    .map((word) => Array.from(word).filter((char) => /[\p{L}\p{N}]/u.test(char)))
+    .filter((letters) => letters.length > 0);
+  if (words.length === 0) return "?";
+  const letters = words.length === 1 ? words[0].slice(0, 2) : [words[0][0], words[words.length - 1][0]];
+  return letters.join("").toUpperCase();
+}
+
 /** The meta data of an exam (STYLE 13.1): "30 questions · 60 min", or "30 questions" with no time limit. */
 export function examMeta(questionCount: number, timeLimitSeconds: number | null): string {
   const questions = plural(questionCount, "question", "questions");

@@ -43,6 +43,20 @@
       "when": 1795806111706,
       "tag": "0005_enable-rls-attempt",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1795816341584,
+      "tag": "0006_ordinary_alex_power",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1795816342060,
+      "tag": "0007_enable-rls-leaderboard",
+      "breakpoints": true
     }
   ]
 }

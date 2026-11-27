@@ -6,6 +6,7 @@ import {
   integer,
   jsonb,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   unique,
@@ -130,5 +131,23 @@ export const attempt = pgTable(
       .where(sql`${table.status} = 'in_progress'`),
     // For the leaderboard.
     index("attempt_exam_user_idx").on(table.examId, table.userId),
+  ],
+);
+
+// One row for each student who shows their best attempt of an exam (spec
+// 17.1). The default is no row: only the switch of the student makes one.
+export const leaderboardEntry = pgTable(
+  "leaderboard_entry",
+  {
+    examId: uuid("exam_id")
+      .notNull()
+      .references(() => exam.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    primaryKey({ name: "leaderboard_entry_exam_id_user_id_pk", columns: [table.examId, table.userId] }),
   ],
 );
