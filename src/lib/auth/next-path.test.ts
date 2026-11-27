@@ -28,6 +28,14 @@ describe("safeNextPath", () => {
     expect(safeNextPath("/ex\tams", origin)).toBe("/exams");
   });
 
+  it("refuses a path that becomes two slashes after normalization", () => {
+    expect(safeNextPath("/.//evil.example", origin)).toBe("/exams");
+    expect(safeNextPath("/..//evil.example", origin)).toBe("/exams");
+    expect(safeNextPath("/a/..//evil.example", origin)).toBe("/exams");
+    expect(safeNextPath("/%2e//evil.example", origin)).toBe("/exams");
+    expect(safeNextPath("/%2E%2E//evil.example/x?y#z", origin)).toBe("/exams");
+  });
+
   it("refuses a value that is not a path", () => {
     expect(safeNextPath("exams", origin)).toBe("/exams");
     expect(safeNextPath("", origin)).toBe("/exams");

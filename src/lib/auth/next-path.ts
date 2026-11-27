@@ -21,7 +21,13 @@ export function safeNextPath(
     const base = new URL(origin);
     const url = new URL(next, base);
     if (url.origin !== base.origin) return FALLBACK;
-    return `${url.pathname}${url.search}${url.hash}`;
+    // Check the output too: the parser removes dot segments, thus
+    // "/.//evil.example" or "/%2e%2e//evil.example" becomes "//evil.example",
+    // which a browser reads as a URL of another host.
+    const result = `${url.pathname}${url.search}${url.hash}`;
+    if (!result.startsWith("/") || result.startsWith("//")) return FALLBACK;
+    if (result.includes("\\")) return FALLBACK;
+    return result;
   } catch {
     return FALLBACK;
   }
