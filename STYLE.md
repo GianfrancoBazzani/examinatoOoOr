@@ -1506,7 +1506,7 @@ The description of an exam, a question, an answer option, and an explanation are
 
 | Element | Render |
 | --- | --- |
-| Paragraph, bold, italic, list, block quote | The element with the text classes of the guide. The size and the color of the text come from the container: the component takes a `className`, for example `text-body` or `text-title-3`. Blocks have `space-y-3` between them. A bullet list is `list-disc pl-6`, a numbered list is `list-decimal pl-6`, and a task list has no bullets. A list item has `space-y-3`, thus two paragraphs in one item (a loose list) do not touch. A block quote has `border-l-2 border-separator pl-4 text-ink-muted` |
+| Paragraph, bold, italic, list, block quote | The element with the text classes of the guide. The size and the color of the text come from the container: the component takes a `className`, for example `text-body` or `text-title-3`. Blocks have `space-y-3` between them. A bullet list is `list-disc pl-6`, a numbered list is `list-decimal pl-6`, and a task list has no bullets. The items of a list have `space-y-1`. A loose list (blank lines between its items) has `space-y-3` between its items, and each item has `space-y-3` between its paragraphs. A block quote has `border-l-2 border-separator pl-4 text-ink-muted` |
 | Heading (all levels) | A paragraph with `font-semibold` |
 | Inline code | `font-mono text-footnote rounded-badge bg-surface-inset px-1.5 py-0.5` |
 | Code block | The `pre` element gets `overflow-x-auto rounded-field bg-surface-inset p-4 font-mono text-footnote` (section 13.4). No color for the syntax |

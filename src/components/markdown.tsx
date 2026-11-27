@@ -34,7 +34,12 @@ function remarkHtmlBlockAsParagraph() {
   return walk;
 }
 
-type HastNode = { type: string; value?: string; children?: HastNode[] };
+type HastNode = { type: string; tagName?: string; value?: string; children?: HastNode[] };
+
+// A loose list (blank lines between its items) puts the blocks of each item in <p> elements.
+function isLooseList(node: HastNode | undefined): boolean {
+  return (node?.children ?? []).some((item) => (item.children ?? []).some((child) => child.tagName === "p"));
+}
 
 function textOf(node: HastNode | undefined): string {
   if (!node) return "";
@@ -58,17 +63,23 @@ const components: Components = {
   blockquote: ({ children }) => (
     <blockquote className="space-y-3 border-l-2 border-separator pl-4 text-ink-muted">{children}</blockquote>
   ),
-  ul: ({ children, className }) => (
-    <ul className={className?.includes("contains-task-list") ? "list-none space-y-1" : "list-disc space-y-1 pl-6"}>
+  // A loose list has the space of blocks between its items, thus the blocks of one item stay together.
+  ul: ({ node, children, className }) => (
+    <ul
+      className={[
+        className?.includes("contains-task-list") ? "list-none" : "list-disc pl-6",
+        isLooseList(node) ? "space-y-3" : "space-y-1",
+      ].join(" ")}
+    >
       {children}
     </ul>
   ),
-  ol: ({ children, start }) => (
-    <ol start={start} className="list-decimal space-y-1 pl-6">
+  ol: ({ node, children, start }) => (
+    <ol start={start} className={`list-decimal pl-6 ${isLooseList(node) ? "space-y-3" : "space-y-1"}`}>
       {children}
     </ol>
   ),
-  // A loose list puts each block of an item in a <p>: the item keeps the space of the blocks.
+  // The blocks of an item in a loose list (each in a <p>) have the space of blocks between them.
   li: ({ children }) => <li className="space-y-3">{children}</li>,
   // The checkbox of a task list item (remark-gfm). It shows a state; the student cannot change it.
   input: ({ checked }) => <input type="checkbox" checked={checked} disabled className="mr-2 align-middle" />,
