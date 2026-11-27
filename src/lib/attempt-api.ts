@@ -39,12 +39,32 @@ export type StateBody = {
 export type SaveBody = { ok: true; serverTime: string };
 export type SubmitBody = { resultsUrl: string; serverTime: string };
 
+/** The exam page. */
+export function examPath(slug: string): string {
+  return `/exams/${slug}`;
+}
+
+/** The address of one endpoint of the runner (spec 14.4). */
+export function attemptApiPath(attemptId: string, endpoint: "state" | "answers" | "submit"): string {
+  return `/api/attempts/${attemptId}/${endpoint}`;
+}
+
+/**
+ * The `resultsUrl` of an answer of an endpoint, or null. Only a path of this
+ * app is accepted: it starts with exactly one "/". "//host" and "/\host" are
+ * addresses of another host for a browser, thus they are refused.
+ */
+export function resultsUrlOf(body: unknown): string | null {
+  const url = (body as { resultsUrl?: unknown } | null)?.resultsUrl;
+  return typeof url === "string" && /^\/(?![/\\])/.test(url) ? url : null;
+}
+
 export function runnerPath(slug: string, attemptId: string): string {
-  return `/exams/${slug}/attempt/${attemptId}`;
+  return `${examPath(slug)}/attempt/${attemptId}`;
 }
 
 export function resultsPath(slug: string, attemptId: string): string {
-  return `/exams/${slug}/results/${attemptId}`;
+  return `${examPath(slug)}/results/${attemptId}`;
 }
 
 /** The review of one question; `number` is its position in the document, from 1. */

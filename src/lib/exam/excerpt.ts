@@ -38,7 +38,7 @@ function plainLine(line: string): string {
     })
     .replace(/\s+/g, " ")
     .trim();
-  text = text.replace(/[-]/g, (char) => ESCAPABLE[char.charCodeAt(0) - ESCAPE_BASE]);
+  text = text.replace(/[\uE000-\uE01F]/g, (char) => ESCAPABLE[char.charCodeAt(0) - ESCAPE_BASE]);
   return text;
 }
 

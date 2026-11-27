@@ -13,6 +13,7 @@ import { LEAVE_WAIT_MS } from "@/components/runner/sync-rules";
 import { Banner } from "@/components/ui/banner";
 import { Button, buttonClass } from "@/components/ui/button";
 import { Sheet } from "@/components/ui/sheet";
+import { examPath } from "@/lib/attempt-api";
 
 // The runner (spec 14.3, 14.5 to 14.10): the focus mode shell of STYLE 6.5
 // and 13.3. All questions are in memory: a change of question makes no
@@ -240,9 +241,12 @@ export function Runner({
   async function leave() {
     dispatch({ type: "leaveStart" });
     const saved = await store.settle(LEAVE_WAIT_MS);
+    const { phase, status } = store.getSnapshot();
     // The time got to zero during the wait: the "Time is up" dialog and its submit take over.
-    if (store.getSnapshot().phase !== "open") dispatch({ type: "leaveCancel" });
-    else if (saved) store.navigate(`/exams/${slug}`);
+    // `finished`: the store opens the results; `not_found`: the page says that the exam is not
+    // available. In each case the runner does not open the exam page.
+    if (phase !== "open" || status === "finished" || status === "not_found") dispatch({ type: "leaveCancel" });
+    else if (saved && status === "ok") store.navigate(examPath(slug));
     else dispatch({ type: "leaveFailed" });
   }
 
@@ -463,7 +467,7 @@ export function Runner({
             <Button
               variant="destructive"
               size="lg"
-              onClick={() => store.navigate(`/exams/${slug}`)}
+              onClick={() => store.navigate(examPath(slug))}
               className="w-full md:w-auto"
             >
               Leave anyway

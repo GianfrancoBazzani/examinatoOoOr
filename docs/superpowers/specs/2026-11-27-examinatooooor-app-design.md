@@ -1262,8 +1262,11 @@ A student can close the browser before the timer gets to zero. No request then t
 
 ### 14.10 Leave
 
-- The close button opens a dialog: "Leave the exam? Your answers are saved. The timer does not stop."
-- If the student confirms, the exam page opens. The attempt stays `in_progress`, and the student can continue it later.
+- The close button opens a dialog with the title "Leave the exam?" and the buttons "Leave" and "Stay".
+- The text of the dialog: "Your answers are saved." If an answer is not saved, the text is "The app saves your answers before you leave." For an exam with a time limit, the text continues: "The timer does not stop."
+- If the student presses "Leave", the runner sends the answers that are not saved and waits for its requests. If all answers are saved, the exam page opens. The attempt stays `in_progress`, and the student can continue it later.
+- If the answers are still not saved after the wait, the dialog stays open and its text is "Some answers are not saved. Check your connection, or sign in again." The buttons are "Leave anyway" and "Stay". "Leave anyway" opens the exam page.
+- If the time ends, the attempt is finished, or the exam is not available during the wait, the runner does not open the exam page. The dialog closes, and the runner shows the next step of that condition.
 - An attempt with no time limit can stay `in_progress` for an unlimited time.
 
 ### 14.11 Special conditions

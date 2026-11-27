@@ -3,6 +3,7 @@ import { CheckCircleIcon, ExamIcon, XCircleIcon } from "@phosphor-icons/react/ss
 import Link from "next/link";
 import { Rings, type Metric } from "@/components/rings";
 import { Chip } from "@/components/ui/chip";
+import { examPath } from "@/lib/attempt-api";
 import type { ExamListItem, ExamRings, ExamStudentStatus } from "@/lib/data/exams";
 import { examMeta } from "@/lib/format";
 
@@ -61,7 +62,7 @@ export function ExamItem({ item }: { item: ExamListItem }): React.JSX.Element {
   return (
     <li className="group md:flex">
       <Link
-        href={`/exams/${item.slug}`}
+        href={examPath(item.slug)}
         className="pressable hoverable flex min-h-16 items-center gap-3 px-4 -outline-offset-2 md:w-full md:gap-4 md:rounded-card md:bg-surface md:p-4 lg:p-5"
       >
         {/* Compact: icon tile at the start */}

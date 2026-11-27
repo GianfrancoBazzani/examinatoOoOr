@@ -13,7 +13,9 @@ export const maxDuration = 60;
 
 // The SDK has a limit of 4 MiB for a body (spec 12.6), but mcp-handler gives
 // it a body that it already read, and then the SDK does not apply its limit.
-// The check uses Content-Length, thus a body with no length (chunked) is refused.
+// A Content-Length above 4 MiB is refused. A request with no Content-Length
+// (HTTP/2, chunked, or a proxy that removes it) is permitted: the package reads
+// the body itself, and Vercel limits a body to 4.5 MB.
 const MAX_BODY_BYTES = 4 * 1024 * 1024;
 const CONTENT_LENGTH = /^\d+$/;
 
@@ -39,10 +41,7 @@ export async function POST(request: Request): Promise<Response> {
   // Runs after the token check.
   const handler = (authorized: Request) => {
     const length = authorized.headers.get("content-length");
-    if (length === null || !CONTENT_LENGTH.test(length)) {
-      return Response.json({ error: "The request must have a Content-Length header." }, { status: 411 });
-    }
-    if (Number(length) > MAX_BODY_BYTES) {
+    if (length !== null && CONTENT_LENGTH.test(length) && Number(length) > MAX_BODY_BYTES) {
       return Response.json({ error: "The body of the request is larger than 4 MiB." }, { status: 413 });
     }
     return mcpHandler(authorized);

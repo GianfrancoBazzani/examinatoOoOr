@@ -62,20 +62,58 @@ export async function attemptCaller(
 const MAX_BODY_BYTES = 262_144;
 
 /**
+ * The text of the body, or null when it has more than 256 KB or the read
+ * fails. It reads the stream and stops at the limit, thus a body with no
+ * `Content-Length` (HTTP/2, HTTP/3, chunked, or a proxy that removes the
+ * header) is also limited.
+ */
+async function readLimitedText(request: Request): Promise<string | null> {
+  if (!request.body) return "";
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > MAX_BODY_BYTES) {
+        await reader.cancel().catch(() => {});
+        return null;
+      }
+      chunks.push(value);
+    }
+  } catch {
+    return null;
+  }
+  const bytes = new Uint8Array(size);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder().decode(bytes);
+}
+
+/**
  * Step 4: the body as the schema wants it, or the error `invalid`. A body that
- * is not JSON is `invalid`. A request with no `Content-Length`, with a value
- * that is not a number, or with more than 256 KB is `invalid` before the body
- * is read. (The `fetch` of the browser sends the length of a JSON body.)
+ * is not JSON is `invalid`. A `Content-Length` above 256 KB is `invalid` before
+ * the body is read. A request with no `Content-Length` is permitted: the read
+ * stops with `invalid` when the body goes above 256 KB.
  */
 export async function readBody<T>(
   request: Request,
   schema: z.ZodType<T>,
 ): Promise<{ data: T } | Response> {
-  const length = request.headers.get("content-length")?.trim() ?? "";
-  if (!/^\d{1,9}$/.test(length) || Number(length) > MAX_BODY_BYTES) return apiErrorNow("invalid");
+  const length = request.headers.get("content-length")?.trim();
+  if (length !== undefined && (!/^\d+$/.test(length) || Number(length) > MAX_BODY_BYTES)) {
+    return apiErrorNow("invalid");
+  }
+  const text = await readLimitedText(request);
+  if (text === null) return apiErrorNow("invalid");
   let value: unknown;
   try {
-    value = await request.json();
+    value = JSON.parse(text);
   } catch {
     return apiErrorNow("invalid");
   }

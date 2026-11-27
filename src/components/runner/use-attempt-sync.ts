@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
-import type { AnswerInput, ApiErrorCode, StateBody } from "@/lib/attempt-api";
+import { attemptApiPath, resultsUrlOf, type AnswerInput, type ApiErrorCode, type StateBody } from "@/lib/attempt-api";
 import {
   backoffDelayMs,
   CLOCK_CHECK_MS,
@@ -104,11 +104,6 @@ type ApiResult =
 
 const CODES: ReadonlySet<string> = new Set<ApiErrorCode>(["signed_out", "not_found", "finished", "invalid"]);
 
-function resultsUrlOf(body: unknown): string | null {
-  const url = (body as { resultsUrl?: unknown } | null)?.resultsUrl;
-  return typeof url === "string" && url.startsWith("/") && !url.startsWith("//") ? url : null;
-}
-
 export type AttemptSyncInit = {
   attemptId: string;
   questionIds: string[];
@@ -119,8 +114,11 @@ export type AttemptSyncInit = {
   timeEnded: boolean;
 };
 
+/** The largest body of a submit that uses `keepalive`, in bytes: half of the 64 KiB of Chrome. */
+const KEEPALIVE_MAX_BYTES = 32_768;
+
 export class AttemptSyncStore {
-  private readonly base: string;
+  private readonly attemptId: string;
   private readonly deadlineMs: number | null;
   private readonly entries: Record<string, Entry> = {};
   private seq = 0;
@@ -150,7 +148,7 @@ export class AttemptSyncStore {
   private readonly listeners = new Set<() => void>();
 
   constructor(init: AttemptSyncInit) {
-    this.base = `/api/attempts/${init.attemptId}`;
+    this.attemptId = init.attemptId;
     this.deadlineMs = init.deadlineAt === null ? null : Date.parse(init.deadlineAt);
     if (init.timeEnded && this.deadlineMs !== null) this.phase = "time_ended";
     for (const questionId of init.questionIds) {
@@ -458,7 +456,7 @@ export class AttemptSyncStore {
       optionIds: entry.value.optionIds,
       flagged: entry.value.flagged,
     };
-    void this.request(`${this.base}/answers`, {
+    void this.request(attemptApiPath(this.attemptId, "answers"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
@@ -552,7 +550,7 @@ export class AttemptSyncStore {
     if (this.stateRetry !== null) clearTimeout(this.stateRetry);
     this.stateRetry = null;
     const requestSeq = ++this.seq;
-    const result = await this.request(`${this.base}/state`, { method: "GET" });
+    const result = await this.request(attemptApiPath(this.attemptId, "state"), { method: "GET" });
     if (result.kind === "ok") {
       const body = result.body as Partial<StateBody> | null;
       if (body && typeof body.answers === "object" && body.answers !== null && Array.isArray(body.flags)) {
@@ -685,12 +683,15 @@ export class AttemptSyncStore {
   }
 
   private submitRequest(): Promise<ApiResult> {
-    return this.request(`${this.base}/submit`, {
+    // I8 (a): with each tainted question.
+    const body = JSON.stringify({ answers: submitAnswers(this.entries) });
+    return this.request(attemptApiPath(this.attemptId, "submit"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      // I8 (a): with each tainted question.
-      body: JSON.stringify({ answers: submitAnswers(this.entries) }),
-      keepalive: true,
+      body,
+      // The browser limits the bodies of the keepalive requests in flight (64 KiB in Chrome): a
+      // larger body with keepalive would never go out. A large submit is a normal request.
+      keepalive: new TextEncoder().encode(body).byteLength < KEEPALIVE_MAX_BYTES,
     });
   }
 

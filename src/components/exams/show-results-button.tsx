@@ -4,16 +4,10 @@ import { useRef, useState } from "react";
 import { ActionErrorBanner, SIGNED_OUT, type ActionError } from "@/components/exams/action-error-banner";
 import { useResetWhenShown } from "@/components/exams/use-reset-when-shown";
 import { Button } from "@/components/ui/button";
-import type { ApiErrorBody, SubmitBody } from "@/lib/attempt-api";
+import { attemptApiPath, resultsUrlOf, type ApiErrorBody } from "@/lib/attempt-api";
 
 const NOT_AVAILABLE: ActionError = { title: "This exam is not available", signIn: false };
 const NOT_LOADED: ActionError = { title: "The results did not load. Try again.", signIn: false };
-
-/** The address of the results from the answer of the submit endpoint, or null. */
-function resultsUrlOf(body: unknown): string | null {
-  const url = (body as Partial<SubmitBody> | null)?.resultsUrl;
-  return typeof url === "string" && url.startsWith("/") ? url : null;
-}
 
 /**
  * "Show results" of an attempt that is "Time ended" (spec 14.9): the submit
@@ -38,7 +32,7 @@ export function ShowResultsButton({ attemptId }: { attemptId: string }): React.J
     setError(null);
     let next: ActionError = NOT_LOADED;
     try {
-      const response = await fetch(`/api/attempts/${attemptId}/submit`, {
+      const response = await fetch(attemptApiPath(attemptId, "submit"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ answers: [] }),

@@ -42,8 +42,10 @@ export function Sheet({
   // hides the page (a navigation, for example the start of an exam from this
   // dialog), React Activity runs the cleanup of each effect but runs no effect
   // while the page is hidden: thus the cleanup closes the dialog, or the page
-  // that shows now gets no press. When the page shows again, the effect above
-  // shows the dialog again if `open` is still true.
+  // that shows now gets no press. The close event of that close runs
+  // onNativeClose: a dismissible sheet calls `onClose`, thus it is closed when
+  // the page shows again (Back). A sheet with `dismissible={false}` keeps
+  // `open`, and the effect above shows it again when the page shows again.
   useEffect(() => {
     const dialog = ref.current;
     return () => {
