@@ -600,6 +600,7 @@ Base: `pressable inline-flex items-center justify-center gap-2 whitespace-nowrap
 | Tinted | `bg-accent-soft text-accent hover:brightness-95` | A second action |
 | Gray | `bg-fill text-ink hover:bg-fill-strong` | A neutral action |
 | Plain | `text-accent hover:bg-fill-subtle` | An action with low importance |
+| Plain danger | `text-danger hover:bg-fill-subtle` | An action that ends something but deletes no data, for example "Sign out" |
 | Destructive | `bg-danger-solid text-on-danger hover:brightness-90` | An action that deletes data |
 | Glass | `glass text-ink` | An action that floats above content |
 
@@ -2102,5 +2103,6 @@ Not tested:
 | 2026-11-27 | An error during an exam shows as a banner in the page, not as a toast | Design |
 | 2026-11-27 | The destinations are Exams, Leaderboard, and Profile | Owner |
 | 2026-11-27 | The auth pages are one card in the center of the canvas, with the name of the app above it, and no navigation and no halo | Design |
+| 2026-11-27 | The Button has a variant Plain danger: Plain in `text-danger`, for an action that ends something but deletes no data. The element has one text color class only | Design |
 
 "Owner" is a decision of the product owner. "Design" is a design decision that the owner can change.

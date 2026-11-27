@@ -154,3 +154,5 @@ pnpm test
 pnpm lint
 pnpm build
 ```
+
+`pnpm build` reads the environment variables, thus `.env.local` (or placeholder values in a CI job) must exist. The build does not connect to the database.

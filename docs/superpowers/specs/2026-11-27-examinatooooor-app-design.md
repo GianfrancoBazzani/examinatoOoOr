@@ -848,7 +848,7 @@ A known problem (Better Auth issue 9776): a Server Component cannot write a cook
 
 | Field | Rules |
 | --- | --- |
-| Display name | 2 to 40 characters, after the removal of spaces at the start and the end |
+| Display name | 2 to 40 characters, after the removal of spaces at the start and the end. The server removes control characters. The name must have 2 or more visible characters |
 | Email address | A correct email address. It is unique |
 | Password | 8 to 128 characters |
 
