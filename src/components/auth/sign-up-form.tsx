@@ -56,7 +56,9 @@ export function SignUpForm() {
     <>
       <form onSubmit={onSubmit} className="mt-6 grid gap-4">
         {error ? <Banner tone="danger" title={error} /> : null}
-        <Field label="Display name" help="2 to 40 characters." name="name" type="text" autoComplete="nickname" required />
+        {/* Chrome does not support the token "nickname" and prints an issue. No data of the browser fits a
+            public display name ("name" is the real full name), thus "off". */}
+        <Field label="Display name" help="2 to 40 characters." name="name" type="text" autoComplete="off" required />
         <Field label="Email address" name="email" type="email" autoComplete="email" required />
         <Field
           label="Password"

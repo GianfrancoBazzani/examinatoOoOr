@@ -35,7 +35,13 @@ export function SignOutButton() {
   return (
     <div className="grid gap-3">
       {error ? <Banner tone="danger" title={error} /> : null}
-      <Button variant="plain" size="lg" busy={busy} onClick={onClick} className="w-full text-danger md:w-auto md:justify-self-start">
+      <Button
+        variant="plainDanger"
+        size="lg"
+        busy={busy}
+        onClick={onClick}
+        className="w-full md:w-auto md:justify-self-start"
+      >
         Sign out
       </Button>
     </div>

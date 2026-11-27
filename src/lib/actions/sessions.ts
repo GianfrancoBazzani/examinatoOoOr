@@ -16,11 +16,13 @@ export async function endSessionAction(sessionRowId: string): Promise<{ ok: bool
   if (parsed.data === current.sessionId) return { ok: false };
   // The DELETE has the condition user_id = <session user>: the id of a row
   // of a different student deletes nothing.
-  const ended = await endSession(current.user.id, parsed.data);
-  // Also with no deleted row: the row can have ended in a different way, and
-  // the list of the page is then old.
+  await endSession(current.user.id, parsed.data);
+  // Also with no deleted row the answer is ok: the session can have ended in
+  // a different way (for example from a different device), and then it is
+  // gone from the new list. A row of a different student and a missing row
+  // give the same answer, thus no id can be probed.
   refresh();
-  return { ok: ended };
+  return { ok: true };
 }
 
 /** Ends all sessions of the student other than the current session. */

@@ -1,7 +1,7 @@
 "use client";
 
 import { XIcon } from "@phosphor-icons/react";
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 // STYLE 11.12 on a <dialog> element with showModal(): the browser keeps the
 // focus in the dialog, puts it in the top layer, and returns the focus to the
@@ -27,13 +27,16 @@ export function Sheet({
 }): React.JSX.Element {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
+  // Counts the closes that the browser made on its own. Each one runs the
+  // effect again, thus the dialog and `open` always agree.
+  const [nativeCloses, setNativeCloses] = useState(0);
 
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
     if (open && !dialog.open) dialog.showModal();
     if (!open && dialog.open) dialog.close();
-  }, [open]);
+  }, [open, nativeCloses]);
 
   // Escape. Without dismissible the browser must not close the dialog.
   function onCancel(event: React.SyntheticEvent<HTMLDialogElement>) {
@@ -41,12 +44,14 @@ export function Sheet({
     if (dismissible) onClose();
   }
 
-  // The browser can close a dialog on its own, for example after many presses
-  // of Escape. The state of the parent must then agree.
+  // The browser can close a dialog on its own, for example after two presses
+  // of Escape: the second press cannot be cancelled. The parent can then set
+  // `open` to false. If `open` is still true after that, the effect shows the
+  // dialog again.
   function onNativeClose() {
     if (!open) return;
     if (dismissible) onClose();
-    else ref.current?.showModal();
+    setNativeCloses((count) => count + 1);
   }
 
   // The dialog box has no padding and its children fill it, thus a press

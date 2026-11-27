@@ -65,7 +65,7 @@ export function DisplayNameRow({ name }: { name: string }) {
           </span>
         </span>
       </button>
-      <Sheet open={open} onClose={closeSheet} title="Display name">
+      <Sheet open={open} onClose={closeSheet} dismissible={!busy} title="Display name">
         <form onSubmit={onSubmit} className="grid gap-4">
           {error ? <Banner tone="danger" title={error} /> : null}
           <Field
@@ -73,7 +73,7 @@ export function DisplayNameRow({ name }: { name: string }) {
             help="2 to 40 characters."
             name="name"
             type="text"
-            autoComplete="nickname"
+            autoComplete="off"
             defaultValue={name}
             required
           />

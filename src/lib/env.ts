@@ -6,29 +6,15 @@ import { isLocalDatabaseUrl } from "./db/connection";
 
 const optionalString = z.string().optional();
 
-const envSchema = z
-  .object({
-    POSTGRES_URL: z.url(),
-    POSTGRES_URL_NON_POOLING: z.url().optional(),
-    POSTGRES_CA_CERT: optionalString,
-    BETTER_AUTH_SECRET: z.string().min(32),
-    BETTER_AUTH_URL: z.url().optional(),
-    MCP_ADMIN_TOKEN: optionalString,
-    CRON_SECRET: optionalString,
-  })
-  .superRefine((value, ctx) => {
-    if (
-      URL.canParse(value.POSTGRES_URL) &&
-      !isLocalDatabaseUrl(value.POSTGRES_URL) &&
-      !value.POSTGRES_CA_CERT
-    ) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["POSTGRES_CA_CERT"],
-        message: "Necessary for a database that is not local.",
-      });
-    }
-  });
+const envSchema = z.object({
+  POSTGRES_URL: z.url(),
+  POSTGRES_URL_NON_POOLING: z.url().optional(),
+  POSTGRES_CA_CERT: optionalString,
+  BETTER_AUTH_SECRET: z.string().min(32),
+  BETTER_AUTH_URL: z.url().optional(),
+  MCP_ADMIN_TOKEN: optionalString,
+  CRON_SECRET: optionalString,
+});
 
 export type Env = z.infer<typeof envSchema>;
 
@@ -42,9 +28,16 @@ export function parseEnv(source: Record<string, string | undefined>): Env {
     input[name] = value === "" ? undefined : value;
   }
   const result = envSchema.safeParse(input);
-  if (result.success) return result.data;
+  const failed = new Set(result.error?.issues.map((issue) => String(issue.path[0])));
+  // A database that is not local needs the CA certificate. This check is
+  // outside the schema: a refinement of the object does not run when a
+  // different variable fails, and the message must name each variable.
+  const url = input.POSTGRES_URL;
+  if (url && URL.canParse(url) && !isLocalDatabaseUrl(url) && !input.POSTGRES_CA_CERT) {
+    failed.add("POSTGRES_CA_CERT");
+  }
+  if (result.success && failed.size === 0) return result.data;
 
-  const failed = new Set(result.error.issues.map((issue) => String(issue.path[0])));
   throw new Error(
     [...failed]
       .map((name) => `Environment variable ${name} is missing or incorrect.`)

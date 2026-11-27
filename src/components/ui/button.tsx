@@ -2,7 +2,7 @@ import { CircleNotchIcon } from "@phosphor-icons/react/ssr";
 
 // STYLE 11.1. No "use client": a Server Component can use `buttonClass` for a link.
 
-export type ButtonVariant = "primary" | "tinted" | "gray" | "plain" | "destructive" | "glass";
+export type ButtonVariant = "primary" | "tinted" | "gray" | "plain" | "plainDanger" | "destructive" | "glass";
 export type ButtonSize = "lg" | "md" | "sm";
 
 const BASE =
@@ -13,6 +13,8 @@ const VARIANTS: Record<ButtonVariant, string> = {
   tinted: "bg-accent-soft text-accent hover:brightness-95",
   gray: "bg-fill text-ink hover:bg-fill-strong",
   plain: "text-accent hover:bg-fill-subtle",
+  // The Plain recipe in the danger color, for example "Sign out". One text color class only.
+  plainDanger: "text-danger hover:bg-fill-subtle",
   destructive: "bg-danger-solid text-on-danger hover:brightness-90",
   glass: "glass text-ink",
 };

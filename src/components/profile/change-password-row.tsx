@@ -90,7 +90,7 @@ export function ChangePasswordRow() {
           </span>
         ) : null}
       </p>
-      <Sheet open={open} onClose={closeSheet} title="Change password">
+      <Sheet open={open} onClose={closeSheet} dismissible={!busy} title="Change password">
         <form onSubmit={onSubmit} className="grid gap-4">
           {error ? <Banner tone="danger" title={error} /> : null}
           <Field
