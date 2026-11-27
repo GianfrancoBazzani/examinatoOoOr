@@ -1193,7 +1193,7 @@ const label = "Score 86%, pass mark 60%, progress 24 of 30, time 42 of 60 minute
 An exam in a list shows: a title, a status, meta data, and a ring set.
 
 - Row (compact): icon tile of a row with two lines (`grid size-10 flex-none place-items-center rounded-tile bg-fill`, icon 20px, section 10), title (`truncate text-headline`), one line with the status and the meta data (`truncate text-footnote text-ink-muted`), ring set of 44px at the end.
-- In a row, the status is the first word of the second line: `<span class="font-semibold text-success">Passed</span> · 30 questions · 60 min`. Use `text-accent` for In progress, `text-success` for Passed, and `text-danger` for Failed. Not started has no color.
+- In a row, the status is the first word of the second line: `<span class="font-semibold text-success">Passed</span> · 30 questions · 60 min`. Use `text-accent` for In progress, `text-success` for Passed, and `text-danger` for Failed. Not started and Time ended have no color.
 - Card (medium and wide): ring set of 72px at the start, then the title, the meta data, and a chip.
 - Meta data has this format: `30 questions · 60 min`. An exam with no time limit shows only the number of questions.
 - An exam that is not started shows only the tracks of the rings.
@@ -1204,6 +1204,7 @@ An exam in a list shows: a title, a status, meta data, and a ring set.
 | In progress | In progress | Progress and Time have values. Score shows only its track |
 | Passed | Passed | All values |
 | Failed | Failed | All values |
+| Time ended | Time ended (neutral chip) | Progress has its value. Time is full. Score shows only its track |
 
 The product can have more states, for example an exam that waits for a score. Such a state uses the neutral chip.
 

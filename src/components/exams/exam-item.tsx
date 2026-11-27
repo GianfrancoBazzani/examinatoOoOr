@@ -3,11 +3,11 @@ import { CheckCircleIcon, ExamIcon, XCircleIcon } from "@phosphor-icons/react/ss
 import Link from "next/link";
 import { Rings, type Metric } from "@/components/rings";
 import { Chip } from "@/components/ui/chip";
-import type { ExamListItem, ExamStudentStatus } from "@/lib/data/exams";
+import type { ExamListItem, ExamRings, ExamStudentStatus } from "@/lib/data/exams";
 import { examMeta } from "@/lib/format";
 
 // STYLE 13.1 and spec 13.1. The status word, its color in a row, and its chip.
-// "Time ended" is not in the table of STYLE 13.1: it uses the neutral chip.
+// "Time ended" uses the neutral chip and has no color in a row.
 const STATUS: Record<
   ExamStudentStatus,
   { word: string; rowClass: string; tone: "neutral" | "accent" | "success" | "danger"; icon?: Icon }
@@ -19,30 +19,33 @@ const STATUS: Record<
   failed: { word: "Failed", rowClass: "text-danger", tone: "danger", icon: XCircleIcon },
 };
 
-// Score, Progress, and Time (STYLE 12.1). An exam with no time limit has no Time ring.
-// A value of null is only the track (value 0).
-function ringsOf(item: ExamListItem): { metric: Metric; value: number }[] {
-  const rings: { metric: Metric; value: number }[] = [
-    { metric: "score", value: item.rings.score ?? 0 },
-    { metric: "progress", value: item.rings.progress ?? 0 },
+// Score, Progress, and Time (STYLE 12.1) of the version that the rings describe (the version of
+// the attempt). A version with no time limit has no Time ring. A value of null is only the track.
+function ringsOf(rings: ExamRings): { metric: Metric; value: number }[] {
+  const list: { metric: Metric; value: number }[] = [
+    { metric: "score", value: rings.score ?? 0 },
+    { metric: "progress", value: rings.progress ?? 0 },
   ];
-  if (item.timeLimitSeconds !== null) rings.push({ metric: "time", value: item.rings.time ?? 0 });
-  return rings;
+  if (rings.timeLimitSeconds !== null) list.push({ metric: "time", value: rings.time ?? 0 });
+  return list;
 }
 
-// STYLE 12.8: the label gives the status and each value that the rings show, in the order
-// Score, Progress, Time. A value with no data is a dash (STYLE 12.6).
-function ringsLabel(item: ExamListItem, word: string): string {
-  const { score, progress, time } = item.rings;
+// STYLE 12.8: the label gives each value that the rings show, in the order Score, Progress, Time.
+// It does not repeat the status: the row and the card show the status as text. A value with no
+// data is a sentence in words, not a dash.
+function ringsLabel(rings: ExamRings): string {
   const parts = [
-    `score ${score === null ? "–" : `${Math.round(score * 100)}%`}`,
-    `progress ${progress === null ? "–" : `${Math.round(progress * item.questionCount)} of ${item.questionCount}`}`,
+    rings.scorePercent === null ? "No score yet" : `Score ${rings.scorePercent}%`,
+    `pass mark ${rings.passMarkPercent}%`,
+    rings.answeredCount === null
+      ? "no answers yet"
+      : `progress ${rings.answeredCount} of ${rings.questionCount}`,
   ];
-  if (item.timeLimitSeconds !== null) {
-    const limit = Math.round(item.timeLimitSeconds / 60);
-    parts.push(`time ${time === null ? "–" : `${Math.round(time * limit)} of ${limit} minutes`}`);
+  if (rings.timeLimitSeconds !== null) {
+    const limit = Math.round(rings.timeLimitSeconds / 60);
+    parts.push(rings.usedMinutes === null ? "no time used yet" : `time ${rings.usedMinutes} of ${limit} minutes`);
   }
-  return `${word}: ${parts.join(", ")}`;
+  return parts.join(", ");
 }
 
 /**
@@ -51,8 +54,8 @@ function ringsLabel(item: ExamListItem, word: string): string {
  */
 export function ExamItem({ item }: { item: ExamListItem }): React.JSX.Element {
   const status = STATUS[item.status];
-  const rings = ringsOf(item);
-  const label = ringsLabel(item, status.word);
+  const rings = ringsOf(item.rings);
+  const label = ringsLabel(item.rings);
   const ChipIcon = status.icon;
 
   return (
