@@ -36,14 +36,17 @@ function select(choice: ThemeChoice) {
 }
 
 // Section 11.11 of STYLE.md. A group of radio buttons, thus the arrow keys work.
-export function ThemeSwitch(): React.JSX.Element {
+// `labelledBy`: the id of a visible heading that names the group. Without it,
+// the group has the name "Appearance".
+export function ThemeSwitch({ labelledBy }: { labelledBy?: string } = {}): React.JSX.Element {
   const choice = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
   const name = useId();
 
   return (
     <div
       role="radiogroup"
-      aria-label="Appearance"
+      aria-labelledby={labelledBy}
+      aria-label={labelledBy ? undefined : "Appearance"}
       className="grid grid-cols-3 rounded-full bg-fill p-1 text-subhead font-semibold"
     >
       {OPTIONS.map(({ value, label }) => (
