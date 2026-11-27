@@ -1,7 +1,7 @@
 "use client";
 
 import { TimerIcon } from "@phosphor-icons/react";
-import { useEffect, useRef, useSyncExternalStore } from "react";
+import { useEffect, useId, useRef, useSyncExternalStore } from "react";
 import { Rings } from "@/components/rings";
 import { formatDuration } from "@/lib/format";
 
@@ -80,6 +80,7 @@ export function TimerCapsule({
   const hidden = useSyncExternalStore(hideTime.subscribe, hideTime.get, hideTime.server);
   const level = secondsLeft === null ? null : timerLevel(secondsLeft, timeLimitSeconds);
   const status = useRef<HTMLParagraphElement>(null);
+  const timeId = useId();
   const previous = useRef<{ level: TimerLevel | null; zero: boolean }>({ level: null, zero: false });
 
   // One message for a screen reader when a state starts (STYLE 13.7), and the
@@ -108,6 +109,8 @@ export function TimerCapsule({
           type="button"
           aria-label="Show the time"
           aria-pressed={!hidden}
+          // The label replaces the content of the button: the description reads the time that is left.
+          aria-describedby={timeId}
           onClick={() => hideTime.set(!hidden)}
           className={`pressable flex h-11 items-center gap-2 rounded-full pl-2.5 ${hidden ? "pr-2.5" : "pr-3.5"} ${LOOK[level]}`}
         >
@@ -127,14 +130,15 @@ export function TimerCapsule({
               className={`flex-none ${level === "critical" ? "animate-ring-pulse" : ""}`}
             />
           )}
-          {hidden ? null : (
-            <span
-              role="timer"
-              className={`numeral text-center text-callout ${secondsLeft >= 3600 ? "min-w-[7ch]" : "min-w-[4.5ch]"}`}
-            >
-              {formatDuration(secondsLeft)}
-            </span>
-          )}
+          {/* Hidden time: the element stays for the description, with `hidden`. */}
+          <span
+            id={timeId}
+            role="timer"
+            hidden={hidden}
+            className={`numeral text-center text-callout ${secondsLeft >= 3600 ? "min-w-[7ch]" : "min-w-[4.5ch]"}`}
+          >
+            {formatDuration(secondsLeft)}
+          </span>
         </button>
       ) : null}
       <p ref={status} role="status" className="sr-only"></p>

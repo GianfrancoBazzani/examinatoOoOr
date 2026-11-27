@@ -269,6 +269,8 @@ export type RunnerData = {
   questions: PublicQuestion[];
   answers: Record<string, string[]>;
   flags: string[];
+  /** "Time ended" (spec 14.1), with now() of the database: the runner starts in the last state of its dialog. */
+  timeEnded: boolean;
 };
 
 /**
@@ -291,6 +293,7 @@ export async function getRunnerData(
       deadlineAt: attempt.deadlineAt,
       answers: attempt.answers,
       flags: attempt.flags,
+      timeEnded: timeEnded(),
       // The full document one time, and only for an attempt in progress (spec 7.6).
       document: sql<ExamDocument | null>`case when ${attempt.status} = 'in_progress' then ${examVersion.document} end`,
     })
@@ -312,6 +315,7 @@ export async function getRunnerData(
       questions: row.document.questions.map(toPublicQuestion),
       answers: row.answers,
       flags: row.flags,
+      timeEnded: row.timeEnded,
     },
   };
 }

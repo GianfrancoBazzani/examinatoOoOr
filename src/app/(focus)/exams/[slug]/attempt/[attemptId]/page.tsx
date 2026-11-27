@@ -81,6 +81,7 @@ async function RunnerContent({ params }: { params: Promise<{ slug: string; attem
       initialFlags={data.flags}
       deadlineAt={data.deadlineAt}
       timeLimitSeconds={data.timeLimitSeconds}
+      timeEnded={data.timeEnded}
     />
   );
 }

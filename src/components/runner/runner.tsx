@@ -9,6 +9,7 @@ import { QuestionNavigator } from "@/components/runner/question-navigator";
 import { TimerCapsule } from "@/components/runner/timer-capsule";
 import { useAttemptSync } from "@/components/runner/use-attempt-sync";
 import { useCountdown } from "@/components/runner/use-countdown";
+import { LEAVE_WAIT_MS } from "@/components/runner/sync-rules";
 import { Banner } from "@/components/ui/banner";
 import { Button, buttonClass } from "@/components/ui/button";
 import { Sheet } from "@/components/ui/sheet";
@@ -42,12 +43,20 @@ type Ui = {
   submitFailed: boolean;
   resultsBusy: boolean;
   resultsFailed: boolean;
+  /** An answer was not saved when the dialog of the close button opened. */
+  leaveUnsaved: boolean;
+  /** "Leave" waits for the requests that run. */
+  leaveBusy: boolean;
+  /** After the wait, an answer is still not saved. */
+  leaveFailed: boolean;
 };
 
 type UiAction =
   | { type: "restore" | "go"; index: number }
-  | { type: "open"; sheet: Exclude<OpenSheet, "none"> }
-  | { type: "close" | "submitStart" | "submitFailed" | "resultsStart" | "resultsFailed" };
+  | { type: "open"; sheet: Exclude<OpenSheet, "none">; unsaved: boolean }
+  | {
+      type: "close" | "submitStart" | "submitFailed" | "resultsStart" | "resultsFailed" | "leaveStart" | "leaveFailed";
+    };
 
 const INITIAL_UI: Ui = {
   current: 0,
@@ -57,6 +66,9 @@ const INITIAL_UI: Ui = {
   submitFailed: false,
   resultsBusy: false,
   resultsFailed: false,
+  leaveUnsaved: false,
+  leaveBusy: false,
+  leaveFailed: false,
 };
 
 function uiReducer(ui: Ui, action: UiAction): Ui {
@@ -66,10 +78,14 @@ function uiReducer(ui: Ui, action: UiAction): Ui {
     case "go":
       return { ...ui, current: action.index, sheet: "none", focusToken: ui.focusToken + 1 };
     case "open":
-      return { ...ui, sheet: action.sheet, submitFailed: false };
+      return { ...ui, sheet: action.sheet, submitFailed: false, leaveUnsaved: action.unsaved, leaveFailed: false };
     case "close":
-      // The dialog of the submit stays open while the request runs.
-      return ui.submitBusy ? ui : { ...ui, sheet: "none" };
+      // The dialogs of the submit and of "Leave" stay open while their requests run.
+      return ui.submitBusy || ui.leaveBusy ? ui : { ...ui, sheet: "none" };
+    case "leaveStart":
+      return { ...ui, leaveBusy: true, leaveFailed: false };
+    case "leaveFailed":
+      return { ...ui, leaveBusy: false, leaveFailed: true };
     case "submitStart":
       return { ...ui, submitBusy: true, submitFailed: false };
     case "submitFailed":
@@ -116,6 +132,7 @@ export function Runner({
   initialFlags,
   deadlineAt,
   timeLimitSeconds,
+  timeEnded,
 }: {
   attemptId: string;
   slug: string;
@@ -126,9 +143,18 @@ export function Runner({
   initialFlags: string[];
   deadlineAt: string | null;
   timeLimitSeconds: number | null;
+  /** "Time ended" at the render of the page: the dialog starts in its last state, also with no network. */
+  timeEnded: boolean;
 }): React.JSX.Element {
   const questionIds = questions.map((question) => question.id);
-  const { state, store } = useAttemptSync({ attemptId, questionIds, initialAnswers, initialFlags, deadlineAt });
+  const { state, store } = useAttemptSync({
+    attemptId,
+    questionIds,
+    initialAnswers,
+    initialFlags,
+    deadlineAt,
+    timeEnded,
+  });
   const secondsLeft = useCountdown(deadlineAt, state.offsetMs);
   const [ui, dispatch] = useReducer(uiReducer, INITIAL_UI);
   const card = useRef<HTMLElement>(null);
@@ -190,7 +216,8 @@ export function Runner({
     dispatch({ type: "go", index });
   }
 
-  const openSheet = (sheet: Exclude<OpenSheet, "none">) => dispatch({ type: "open", sheet });
+  const openSheet = (sheet: Exclude<OpenSheet, "none">) =>
+    dispatch({ type: "open", sheet, unsaved: state.unsavedCount > 0 || state.status !== "ok" });
   const closeSheet = () => dispatch({ type: "close" });
 
   async function submit() {
@@ -199,9 +226,11 @@ export function Runner({
     if ((await store.submit()) === "failed") dispatch({ type: "submitFailed" });
   }
 
-  function leave() {
-    store.flush();
-    store.navigate(`/exams/${slug}`);
+  // "Leave" (spec 14.10): flush, wait for the requests that run, and leave only if all answers are saved.
+  async function leave() {
+    dispatch({ type: "leaveStart" });
+    if (await store.settle(LEAVE_WAIT_MS)) store.navigate(`/exams/${slug}`);
+    else dispatch({ type: "leaveFailed" });
   }
 
   async function showResults() {
@@ -407,13 +436,31 @@ export function Runner({
 
       <Sheet open={ui.sheet === "leave" && !locked} onClose={closeSheet} title="Leave the exam?">
         <p className="text-body">
-          {timeLimitSeconds === null ? "Your answers are saved." : "Your answers are saved. The timer does not stop."}
+          {ui.leaveFailed
+            ? "Some answers are not saved. Check your connection, or sign in again."
+            : [
+                ui.leaveUnsaved ? "The app saves your answers before you leave." : "Your answers are saved.",
+                timeLimitSeconds === null ? null : "The timer does not stop.",
+              ]
+                .filter(Boolean)
+                .join(" ")}
         </p>
         <div className="mt-6 flex flex-col gap-3 md:flex-row-reverse">
-          <Button size="lg" onClick={leave} className="w-full md:w-auto">
-            Leave
-          </Button>
-          <Button variant="gray" size="lg" onClick={closeSheet} className="w-full md:w-auto">
+          {ui.leaveFailed ? (
+            <Button
+              variant="destructive"
+              size="lg"
+              onClick={() => store.navigate(`/exams/${slug}`)}
+              className="w-full md:w-auto"
+            >
+              Leave anyway
+            </Button>
+          ) : (
+            <Button size="lg" busy={ui.leaveBusy} onClick={leave} className="w-full md:w-auto">
+              Leave
+            </Button>
+          )}
+          <Button variant="gray" size="lg" disabled={ui.leaveBusy} onClick={closeSheet} className="w-full md:w-auto">
             Stay
           </Button>
         </div>

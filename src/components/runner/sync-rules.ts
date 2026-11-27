@@ -14,6 +14,12 @@ export const TOLERANCE_MS = 10_000;
 export const TIME_UP_RETRY_MS = 1_000;
 /** The wait between two session tests while the student is signed out (spec 14.6). */
 export const SIGNED_OUT_PROBE_MS = 30_000;
+/** A tainted question goes one more time this long after its next successful save. */
+export const TAINT_RESEND_MS = 15_000;
+/** At time zero, a server answer older than this is checked again first: the device clock can step. */
+export const CLOCK_CHECK_MS = 2_000;
+/** "Leave" waits at most this long for the requests that run. */
+export const LEAVE_WAIT_MS = 3_000;
 
 export type QuestionValue = { optionIds: string[]; flagged: boolean };
 
@@ -29,6 +35,11 @@ export type SyncEntry = {
   inFlight: number | null;
   /** The sequence number of the last local change or confirmation. */
   touched: number;
+  /**
+   * A request for this question was stopped, or got no answer: the server can
+   * still run it later, over a newer value. Ends after the re-send of the taint rule.
+   */
+  tainted: boolean;
 };
 
 /** A question is confirmed if a request for it was successful and it did not change after that. */
@@ -37,6 +48,22 @@ export function isConfirmed(entry: SyncEntry): boolean {
 }
 
 /** The wait before try number `failures + 1`: 1, 2, 4, 8, then each 30 seconds (spec 14.6). */
+/**
+ * The clock offset (server minus device) to keep after a new sample. A sample
+ * of request midpoint `offset` has an error of at most half its round trip.
+ * The sample with the smallest round trip wins. A sample that cannot agree
+ * with the kept one (their error intervals do not touch) means that the
+ * device clock stepped: the new sample replaces it.
+ */
+export function nextClock(
+  kept: { offsetMs: number; rttMs: number } | null,
+  sample: { offsetMs: number; rttMs: number },
+): { offsetMs: number; rttMs: number } {
+  if (kept === null || sample.rttMs <= kept.rttMs) return sample;
+  const agree = Math.abs(sample.offsetMs - kept.offsetMs) <= (sample.rttMs + kept.rttMs) / 2 + 100;
+  return agree ? kept : sample;
+}
+
 export function backoffDelayMs(failures: number): number {
   if (failures <= 0) return 0;
   return failures <= 4 ? 1000 * 2 ** (failures - 1) : 30_000;
@@ -69,7 +96,8 @@ export function valuesToTake(
 ): Record<string, QuestionValue> {
   const result: Record<string, QuestionValue> = {};
   for (const [questionId, entry] of Object.entries(entries)) {
-    if (!isConfirmed(entry) || entry.inFlight !== null || entry.touched > requestSeq) continue;
+    // A tainted value of the server can be an old request that landed late.
+    if (!isConfirmed(entry) || entry.inFlight !== null || entry.touched > requestSeq || entry.tainted) continue;
     const next = serverValueOf(server, questionId);
     if (!sameValue(entry.value, next)) result[questionId] = next;
   }
@@ -82,10 +110,13 @@ export function sameValue(a: QuestionValue, b: QuestionValue): boolean {
   return b.optionIds.every((id) => set.has(id));
 }
 
-/** The body of a submit: only the answers that the server did not confirm (spec 14.8). */
-export function unconfirmedAnswers(entries: Record<string, SyncEntry>): AnswerInput[] {
+/**
+ * The body of a submit: the answers that the server did not confirm (spec
+ * 14.8), and each tainted question, also if it is confirmed.
+ */
+export function submitAnswers(entries: Record<string, SyncEntry>): AnswerInput[] {
   return Object.entries(entries)
-    .filter(([, entry]) => !isConfirmed(entry))
+    .filter(([, entry]) => !isConfirmed(entry) || entry.tainted)
     .map(([questionId, entry]) => ({
       questionId,
       optionIds: entry.value.optionIds,
