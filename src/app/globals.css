@@ -1,26 +1,417 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* 1. THEME SWITCH ---------------------------------------------------------
+   <html> has data-theme="light" or data-theme="dark".
+   A subtree can set data-theme to use the other theme locally.
+   The tokens change with the theme. Do not use the `dark:` variant in components. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* 2. RAW TOKENS ----------------------------------------------------------- */
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+
+  /* Surfaces */
+  --canvas: #f2f2f7;
+  --surface: #ffffff;
+  --surface-inset: #f2f2f7;
+
+  /* Text */
+  --ink: #000000;
+  --ink-muted: #636366;
+  --ink-faint: #aeaeb2;
+
+  /* Lines and neutral fills */
+  --separator: rgb(60 60 67 / 0.16);
+  --border: #85858a;
+  --fill-subtle: rgb(120 120 128 / 0.08);
+  --fill: rgb(120 120 128 / 0.12);
+  --fill-strong: rgb(120 120 128 / 0.2);
+  --scrim: rgb(0 0 0 / 0.3);
+
+  /* Accent (interactive) */
+  --accent: #0058eb;
+  --accent-solid: #006dff;
+  --accent-soft: rgb(0 88 235 / 0.1);
+  --on-accent: #ffffff;
+
+  /* Status */
+  --success: #00732b;
+  --success-solid: #1a7f37;
+  --success-soft: rgb(0 115 43 / 0.12);
+  --on-success: #ffffff;
+  --danger: #c6140d;
+  --danger-solid: #d42a1f;
+  --danger-soft: rgb(198 20 13 / 0.1);
+  --on-danger: #ffffff;
+  --warning: #8f5f00;
+  --warning-solid: #ffcc00;
+  --warning-soft: rgb(255 204 0 / 0.2);
+  --on-warning: #000000;
+
+  /* Metrics (rings) */
+  --score: #007c89;
+  --progress: #006dff;
+  --time: #e45e00;
+  --ring-track: rgb(120 120 128 / 0.16);
+  --ring-glow: none;
+
+  /* Glass and halo */
+  --glass: rgb(255 255 255 / 0.72);
+  --glass-rim: inset 0 1px 0 0 rgb(255 255 255 / 0.9), inset 0 0 0 1px rgb(255 255 255 / 0.5);
+  --halo-strength: 22%;
+
+  /* Elevation */
+  --elevation-float: 0 0 0 1px rgb(0 0 0 / 0.04), 0 2px 6px rgb(0 0 0 / 0.06), 0 12px 32px rgb(0 0 0 / 0.12);
+  --elevation-overlay: 0 0 0 1px rgb(0 0 0 / 0.05), 0 24px 64px rgb(0 0 0 / 0.24);
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --canvas: #000000;
+  --surface: #1c1c1e;
+  --surface-inset: #2c2c2e;
+
+  --ink: #ffffff;
+  --ink-muted: #a1a1a8;
+  --ink-faint: #636368;
+
+  --separator: rgb(235 235 245 / 0.14);
+  --border: #7d7d84;
+  --fill-subtle: rgb(120 120 128 / 0.16);
+  --fill: rgb(120 120 128 / 0.24);
+  --fill-strong: rgb(120 120 128 / 0.36);
+  --scrim: rgb(0 0 0 / 0.5);
+
+  --accent: #4da3ff;
+  --accent-solid: #006dff;
+  --accent-soft: rgb(77 163 255 / 0.16);
+  --on-accent: #ffffff;
+
+  --success: #30d158;
+  --success-solid: #1a7f37;
+  --success-soft: rgb(48 209 88 / 0.16);
+  --on-success: #ffffff;
+  --danger: #ff6961;
+  --danger-solid: #d42a1f;
+  --danger-soft: rgb(255 105 97 / 0.16);
+  --on-danger: #ffffff;
+  --warning: #ffd60a;
+  --warning-solid: #ffcc00;
+  --warning-soft: rgb(255 214 10 / 0.16);
+  --on-warning: #000000;
+
+  --score: #63e6e2;
+  --progress: #0a84ff;
+  --time: #ff9f0a;
+  --ring-track: rgb(120 120 128 / 0.24);
+  --ring-glow: inline;
+
+  --glass: rgb(44 44 46 / 0.7);
+  --glass-rim: inset 0 1px 0 0 rgb(255 255 255 / 0.2), inset 0 0 0 1px rgb(255 255 255 / 0.1);
+  --halo-strength: 26%;
+
+  --elevation-float: 0 2px 8px rgb(0 0 0 / 0.4), 0 12px 36px rgb(0 0 0 / 0.55);
+  --elevation-overlay: 0 24px 64px rgb(0 0 0 / 0.7);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+/* 3. TAILWIND THEME -------------------------------------------------------
+   The default color, radius, shadow, and text scales are removed.
+   Only the tokens of this file exist. */
+@theme {
+  --color-*: initial;
+  --radius-*: initial;
+  --shadow-*: initial;
+  --text-*: initial;
+
+  --color-white: #ffffff;
+  --color-black: #000000;
+
+  /* Radius */
+  --radius-badge: 0.375rem; /* 6px: checkboxes, small square badges */
+  --radius-tile: 0.625rem; /* 10px: icon tiles, thumbnails */
+  --radius-field: 0.875rem; /* 14px: fields, code blocks */
+  --radius-block: 1.125rem; /* 18px: answer options, banners, rows of a menu */
+  --radius-card: 1.5rem; /* 24px: cards, grouped lists, media, menus */
+  --radius-panel: 2rem; /* 32px: hero cards, sheets, dialogs, sidebar */
+
+  /* Type scale: size, line height, letter spacing, weight */
+  --text-display: 3.5rem;
+  --text-display--line-height: 1.1;
+  --text-display--letter-spacing: -0.03em;
+  --text-display--font-weight: 700;
+  --text-large-title: 2.125rem;
+  --text-large-title--line-height: 1.2;
+  --text-large-title--letter-spacing: -0.022em;
+  --text-large-title--font-weight: 700;
+  --text-title-1: 1.75rem;
+  --text-title-1--line-height: 1.2;
+  --text-title-1--letter-spacing: -0.02em;
+  --text-title-1--font-weight: 700;
+  --text-title-2: 1.375rem;
+  --text-title-2--line-height: 1.27;
+  --text-title-2--letter-spacing: -0.018em;
+  --text-title-2--font-weight: 700;
+  --text-title-3: 1.25rem;
+  --text-title-3--line-height: 1.3;
+  --text-title-3--letter-spacing: -0.015em;
+  --text-title-3--font-weight: 600;
+  --text-headline: 1.0625rem;
+  --text-headline--line-height: 1.3;
+  --text-headline--letter-spacing: -0.01em;
+  --text-headline--font-weight: 600;
+  --text-body: 1.0625rem;
+  --text-body--line-height: 1.47;
+  --text-body--letter-spacing: -0.01em;
+  --text-callout: 1rem;
+  --text-callout--line-height: 1.375;
+  --text-callout--letter-spacing: -0.008em;
+  --text-subhead: 0.9375rem;
+  --text-subhead--line-height: 1.34;
+  --text-subhead--letter-spacing: -0.005em;
+  --text-footnote: 0.8125rem;
+  --text-footnote--line-height: 1.38;
+  --text-caption: 0.75rem;
+  --text-caption--line-height: 1.34;
+  --text-micro: 0.6875rem;
+  --text-micro--line-height: 1.2;
+  --text-micro--letter-spacing: 0.01em;
+
+  /* Motion */
+  --ease-smooth: linear(0, 0.005 1.3%, 0.022 2.8%, 0.054 4.5%, 0.097 6.3%, 0.192 9.5%, 0.406 16%, 0.507 19.3%, 0.606 22.8%, 0.686 26%, 0.755 29.3%, 0.813 32.5%, 0.863 36%, 0.903 39.5%, 0.938 43.5%, 0.965 48%, 0.985 53%, 0.997 58.5%, 1.004 64.5%, 1.006 72%, 1);
+  --ease-spring: linear(0, 0.007 1.3%, 0.027 2.5%, 0.065 4%, 0.113 5.5%, 0.223 8.3%, 0.479 14%, 0.585 16.5%, 0.69 19.3%, 0.781 22%, 0.857 24.8%, 0.917 27.5%, 0.963 30.3%, 1 33.3%, 1.02 35.8%, 1.035 38.5%, 1.043 41.3%, 1.046 44.5%, 1.042 49.3%, 1.014 63.7%, 1.003 72.8%, 0.998 84.8%, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+
+  --animate-enter: enter 350ms var(--ease-smooth) both;
+  --animate-exit: exit 200ms var(--ease-exit) both;
+  --animate-sheet-in: sheet-in 500ms var(--ease-smooth) both;
+  --animate-ring-draw: ring-draw 1.2s var(--ease-smooth) backwards;
+  --animate-ring-pulse: ring-pulse 1.2s var(--ease-exit) infinite alternate;
+  --animate-shimmer: shimmer 1.6s linear infinite;
+
+  @keyframes enter {
+    from {
+      opacity: 0;
+      translate: 0 0.5rem;
+    }
+  }
+  @keyframes exit {
+    to {
+      opacity: 0;
+    }
+  }
+  @keyframes sheet-in {
+    from {
+      translate: 0 100%;
+    }
+  }
+  @keyframes ring-draw {
+    from {
+      stroke-dashoffset: 100;
+    }
+  }
+  @keyframes ring-pulse {
+    to {
+      opacity: 0.45;
+    }
+  }
+  @keyframes shimmer {
+    to {
+      background-position: -200% 0;
+    }
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@theme inline {
+  /* Fonts: next/font sets the three variables on <html> */
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-numeral: var(--font-sn-pro), ui-rounded, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, "SF Mono", Menlo, monospace;
+
+  /* Colors */
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-surface-inset: var(--surface-inset);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-ink-faint: var(--ink-faint);
+  --color-separator: var(--separator);
+  --color-border: var(--border);
+  --color-fill-subtle: var(--fill-subtle);
+  --color-fill: var(--fill);
+  --color-fill-strong: var(--fill-strong);
+  --color-scrim: var(--scrim);
+  --color-accent: var(--accent);
+  --color-accent-solid: var(--accent-solid);
+  --color-accent-soft: var(--accent-soft);
+  --color-on-accent: var(--on-accent);
+  --color-success: var(--success);
+  --color-success-solid: var(--success-solid);
+  --color-success-soft: var(--success-soft);
+  --color-on-success: var(--on-success);
+  --color-danger: var(--danger);
+  --color-danger-solid: var(--danger-solid);
+  --color-danger-soft: var(--danger-soft);
+  --color-on-danger: var(--on-danger);
+  --color-warning: var(--warning);
+  --color-warning-solid: var(--warning-solid);
+  --color-warning-soft: var(--warning-soft);
+  --color-on-warning: var(--on-warning);
+  --color-score: var(--score);
+  --color-progress: var(--progress);
+  --color-time: var(--time);
+  --color-ring-track: var(--ring-track);
+
+  /* Shadows */
+  --shadow-float: var(--elevation-float);
+  --shadow-overlay: var(--elevation-overlay);
+}
+
+/* 4. BASE ----------------------------------------------------------------- */
+@layer base {
+  html {
+    background-color: var(--canvas);
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+    /* An element that gets the focus stays clear of the bars at the top and the bottom. */
+    scroll-padding-top: 6rem;
+    scroll-padding-bottom: 9rem;
+  }
+
+  /* Text takes the ink of its theme, also in a part of the page with a local theme. */
+  [data-theme] {
+    color: var(--ink);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background-color: color-mix(in srgb, var(--accent-solid) 24%, transparent);
+  }
+
+  /* A view transition does not stop presses on the page. */
+  ::view-transition {
+    pointer-events: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+
+    ::view-transition-old(*),
+    ::view-transition-new(*),
+    ::view-transition-group(*) {
+      animation-duration: 0s !important;
+      animation-delay: 0s !important;
+    }
+  }
+}
+
+/* 5. UTILITIES ------------------------------------------------------------ */
+
+/* Glass for controls that float above content. It has its own shadow:
+   do not add a shadow class or a ring class to the same element. */
+@utility glass {
+  background-color: var(--glass);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+  box-shadow: var(--glass-rim), var(--elevation-float);
+
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    background-color: var(--surface);
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    background-color: var(--surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  @media (prefers-contrast: more) {
+    background-color: var(--surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: 0 0 0 1px var(--border), var(--elevation-float);
+  }
+}
+
+/* Ambient light behind the header of a page. One halo for each screen. */
+@utility halo {
+  background-image:
+    radial-gradient(60% 70% at 15% 0%, color-mix(in srgb, var(--score) var(--halo-strength), transparent), transparent 70%),
+    radial-gradient(55% 65% at 90% 5%, color-mix(in srgb, var(--progress) var(--halo-strength), transparent), transparent 70%),
+    radial-gradient(50% 60% at 55% 55%, color-mix(in srgb, var(--time) calc(var(--halo-strength) * 0.5), transparent), transparent 72%);
+  pointer-events: none;
+}
+
+/* Numbers of metrics, timers, and scores. */
+@utility numeral {
+  font-family: var(--font-numeral);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+/* Glow layer of a ring. Only the dark theme shows it. */
+@utility ring-glow {
+  display: var(--ring-glow);
+}
+
+/* Press feedback for buttons, cards, and rows that the student can press. */
+@utility pressable {
+  transition:
+    scale 200ms var(--ease-spring),
+    background-color 150ms linear,
+    opacity 150ms linear;
+
+  &:active {
+    scale: 0.97;
+  }
+}
+
+/* Hover feedback for neutral surfaces that the student can press: cards, rows, options. */
+@utility hoverable {
+  @media (hover: hover) {
+    &:hover {
+      background-image: linear-gradient(var(--fill-subtle), var(--fill-subtle));
+    }
+  }
+}
+
+/* Focus ring on a container when an input in it has the keyboard focus.
+   Use it on a <label> that contains a hidden radio button or checkbox. */
+@utility focus-ring-within {
+  &:has(:focus-visible) {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+
+/* Placeholder for content that loads. */
+@utility skeleton {
+  background-image: linear-gradient(90deg, var(--fill) 25%, var(--fill-strong) 50%, var(--fill) 75%);
+  background-size: 200% 100%;
+  animation: var(--animate-shimmer);
+}
+
+/* Padding that keeps content away from the notch and the home indicator.
+   Each class sets a padding. Put it on an element that has no other padding on the same side. */
+@utility pt-safe {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+@utility pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+@utility px-safe {
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
 }
