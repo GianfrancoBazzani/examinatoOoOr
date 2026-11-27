@@ -3,6 +3,7 @@ import { createMcpHandler, withMcpAuth } from "mcp-handler";
 import { bearerMatches } from "@/lib/bearer";
 import { env } from "@/lib/env";
 import { registerExamTools } from "@/lib/mcp/exam-tools";
+import { registerSupportTools } from "@/lib/mcp/support-tools";
 import { appOrigin, originAllowed } from "@/lib/origin";
 
 // The admin MCP server (spec 12): Streamable HTTP with no session. The file
@@ -33,11 +34,19 @@ export async function POST(request: Request): Promise<Response> {
   }
   // A new handler for each request: the tools get the origin of this request.
   const origin = appOrigin(request, env.BETTER_AUTH_URL);
-  const mcpHandler = createMcpHandler((server) => registerExamTools(server, { origin }), {
-    serverInfo: { name: "examinatooooor", version: "0.1.0" },
-    capabilities: { tools: { listChanged: false } },
-    maxSubscriptions: 0,
-  });
+  // Eight tools: seven for the exams, and the reset link. Keep `verboseLogs`
+  // off: with it, the result of a tool (a reset link) goes to the log.
+  const mcpHandler = createMcpHandler(
+    (server) => {
+      registerExamTools(server, { origin });
+      registerSupportTools(server, { origin });
+    },
+    {
+      serverInfo: { name: "examinatooooor", version: "0.1.0" },
+      capabilities: { tools: { listChanged: false } },
+      maxSubscriptions: 0,
+    },
+  );
   // Runs after the token check.
   const handler = (authorized: Request) => {
     const length = authorized.headers.get("content-length");

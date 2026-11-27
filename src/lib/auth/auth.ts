@@ -6,6 +6,7 @@ import { nextCookies } from "better-auth/next-js";
 import { db } from "../db/client";
 import { env } from "../env";
 import { checkDisplayName } from "./display-name";
+import { RESET_LINK_SECONDS, resetLinkStore } from "./reset-link";
 
 // Only server files import this file. It does not import "server-only",
 // because the command line tool of Better Auth loads it. For the same reason
@@ -20,8 +21,13 @@ export const auth = betterAuth({
     minPasswordLength: 8,
     maxPasswordLength: 128,
     autoSignIn: true,
-    resetPasswordTokenExpiresIn: 86400,
+    resetPasswordTokenExpiresIn: RESET_LINK_SECONDS,
     revokeSessionsOnPasswordReset: true,
+    // No email (spec 11.6): the URL goes back to the MCP tool that started the
+    // reset. With no store, the URL goes nowhere. Never log the URL or the token.
+    sendResetPassword: async ({ url }) => {
+      resetLinkStore.getStore()?.deliver(url);
+    },
   },
   verification: {
     storeIdentifier: "hashed",

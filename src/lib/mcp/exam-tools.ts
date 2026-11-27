@@ -13,7 +13,7 @@ import { EXAMPLE_EXAM } from "@/lib/exam/example";
 import { EXAM_RULES_TEXT, examJsonSchema, parseExamDocument, type ExamError } from "@/lib/exam/schema";
 import { EXAM_STATUSES } from "@/lib/exam/status";
 import { plural } from "@/lib/format";
-import { logToolCall, toolError, toolResult } from "@/lib/mcp/result";
+import { logged, toolError, toolResult } from "@/lib/mcp/result";
 
 // The seven exam tools of the admin MCP server (spec 12.3 and 12.4). Each call
 // writes one log line with the tool, the slug, the result, and the duration.
@@ -50,45 +50,6 @@ function documentErrors(errors: ExamError[], tool: "create_exam" | "replace_exam
     `The exam document has ${count}. Nothing is stored. Correct the document and call ${tool} again.\n${lines}`,
     { errors },
   );
-}
-
-/** Runs the tool body and writes its log line. An unexpected error gives a short error result. */
-async function logged(tool: string, slug: string | undefined, body: () => Promise<ToolResult>) {
-  const started = performance.now();
-  let result: ToolResult;
-  let failure: UnexpectedError | undefined;
-  try {
-    result = await body();
-  } catch (error) {
-    // The message of a database error can contain the document: it goes
-    // neither to the log nor to the agent. The log gets only fixed fields.
-    failure = unexpectedError(error);
-    result = toolError("The server could not complete the call. Nothing is changed. Try again later.");
-  }
-  logToolCall({
-    tool,
-    slug,
-    ok: !("isError" in result),
-    ms: Math.round(performance.now() - started),
-    ...failure,
-  });
-  return result;
-}
-
-type UnexpectedError = { error: "unexpected"; errorName: string; errorCode?: string };
-
-/** The safe fields of a thrown value: its name and the Postgres code of it or of its cause. Never the message. */
-function unexpectedError(thrown: unknown): UnexpectedError {
-  const errorName = thrown instanceof Error ? thrown.name : typeof thrown;
-  let errorCode: string | undefined;
-  for (let current = thrown, depth = 0; current && depth < 3 && !errorCode; depth++) {
-    if (typeof current !== "object") break;
-    const code = (current as { code?: unknown }).code;
-    // A Postgres SQLSTATE has five characters, for example "23505" or "57P01".
-    if (typeof code === "string" && /^[0-9A-Z]{5}$/.test(code)) errorCode = code;
-    current = (current as { cause?: unknown }).cause;
-  }
-  return { error: "unexpected", errorName: errorName.slice(0, 64), ...(errorCode ? { errorCode } : {}) };
 }
 
 /** The slug that the agent sent in a document, for the log line only. */
