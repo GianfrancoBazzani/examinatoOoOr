@@ -492,7 +492,7 @@ One Zod schema in the code defines the rules. The same schema gives the JSON Sch
 | `slug` | string | Yes | – | 3 to 64 characters. Lowercase letters, digits, and single hyphens: `^[a-z0-9]+(-[a-z0-9]+)*$`. It is the URL of the exam. It cannot change after the exam is created |
 | `title` | string | Yes | – | 1 to 120 characters |
 | `description` | string | No | none | Markdown. Maximum 2,000 characters |
-| `language` | string | No | `"en"` | Language tag of the content, for example `"es"`. The app sets it as the `lang` attribute of the exam content |
+| `language` | string | No | `"en"` | Language tag of the content, for example `"es"`. Maximum 35 characters. A language code of 2 or 3 letters, then optional parts of 1 to 8 letters or digits, each after a hyphen: `^[A-Za-z]{2,3}(-[A-Za-z0-9]{1,8})*$`, for example `"en"` or `"en-US"`. The app sets it as the `lang` attribute of the exam content |
 | `timeLimitMinutes` | integer or `null` | No | `null` | 1 to 600. `null` means no time limit |
 | `passMarkPercent` | integer | No | `50` | 0 to 100 |
 | `maxAttempts` | integer or `null` | No | `null` | 1 to 100. `null` means no limit |

@@ -16,7 +16,8 @@ function digest(value: string): Buffer {
  */
 export function bearerMatches(header: string | null, secret: string | undefined, minLength: number): boolean {
   try {
-    if (typeof secret !== "string" || secret.length < minLength) return false;
+    // An empty secret never passes, also with a minLength of 0 or NaN.
+    if (typeof secret !== "string" || secret.length === 0 || !(secret.length >= minLength)) return false;
     if (typeof header !== "string") return false;
     return timingSafeEqual(digest(header), digest(`Bearer ${secret}`));
   } catch {

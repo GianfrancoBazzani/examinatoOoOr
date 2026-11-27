@@ -1,0 +1,28 @@
+// The origin of the app, for the URLs that the MCP tools return and for the
+// check of the `Origin` header (spec 12.2). No server-only: it reads only the
+// request and one string.
+
+function originOf(url: string | undefined): string | null {
+  if (!url || !URL.canParse(url)) return null;
+  return new URL(url).origin;
+}
+
+/** The origin of configuredUrl (BETTER_AUTH_URL) if it is set. If not, the origin of request.url. */
+export function appOrigin(request: Request, configuredUrl: string | undefined): string {
+  return originOf(configuredUrl) ?? new URL(request.url).origin;
+}
+
+/**
+ * With an Origin header: true only if it is equal to the origin of
+ * request.url or to the origin of configuredUrl. With no Origin header: the
+ * value of allowMissing.
+ */
+export function originAllowed(
+  request: Request,
+  configuredUrl: string | undefined,
+  allowMissing: boolean,
+): boolean {
+  const header = request.headers.get("origin");
+  if (header === null) return allowMissing;
+  return header === new URL(request.url).origin || header === originOf(configuredUrl);
+}

@@ -15,6 +15,8 @@ Only the owner can do these steps, because they need the accounts of the owner.
 | 5 | Make `BETTER_AUTH_SECRET` and `CRON_SECRET` and add them to Vercel. Set `BETTER_AUTH_URL` to the production address | Part 1 |
 | 6 | Get the variables for local work with `vercel env pull`. Add a local `BETTER_AUTH_SECRET` to `.env.local` | Part 1 |
 | 7 | In the settings of the Vercel team, turn off the use of the project content for AI model training | Part 1 |
+| 8 | Make `MCP_ADMIN_TOKEN` and add it to Vercel. Add a different local value to `.env.local` | Part 2 |
+| 9 | Connect the agent and call `get_exam_schema` | Part 2 |
 
 - A change of an environment variable has an effect only after a new deployment.
 - After the first deployment, check that `GET /api/auth/ok` answers: `curl https://<production domain>/api/auth/ok`.
@@ -91,6 +93,51 @@ Use a value for local work that is different from the value of production.
 
 In the Vercel dashboard, open the settings of the team, then the data preferences. Turn off the use of the project content for AI model training.
 
+### 8. Make the MCP token
+
+The MCP server at `/api/mcp` is the only way to manage exams. Its token gives full control of all exams and shows all answer keys. Keep it as safe as a root password.
+
+```bash
+openssl rand -hex 32          # copy the output: it is the MCP token of production
+vercel env add MCP_ADMIN_TOKEN --environment production --type secret
+```
+
+Then add a different value for local work to `.env.local`:
+
+```bash
+echo "MCP_ADMIN_TOKEN=$(openssl rand -hex 32)" >> .env.local
+```
+
+- The token must have 32 characters or more. If `MCP_ADMIN_TOKEN` is not set, or is too short, the server refuses all requests.
+- Do not set `MCP_ADMIN_TOKEN` for Preview. The standard Deployment Protection of Vercel puts the preview deployments behind a login, and then an agent cannot call them.
+- A change of the variable has an effect only after a new deployment.
+
+### 9. Connect the agent
+
+Keep the token in an environment variable of your computer, for example `EXAMINATOOOOOR_MCP_TOKEN` in the profile of your shell. Then the token is not in the history of the shell. Example for Claude Code:
+
+```bash
+claude mcp add --transport http examinatooooor https://<production domain>/api/mcp \
+  --header "Authorization: Bearer $EXAMINATOOOOOR_MCP_TOKEN"
+```
+
+- Use the production domain, not the address of a preview deployment.
+- Do not put a file that contains the token in git. A configuration file of the agent in the repository must use `${EXAMINATOOOOOR_MCP_TOKEN}`, not the value.
+- For local work, the URL is `http://localhost:3000/api/mcp` with the token of `.env.local`.
+
+Then ask the agent to call the tool `get_exam_schema`. The result contains the JSON Schema of the exam document, its rules, and an example.
+
+Check the endpoint with curl (the token is in `EXAMINATOOOOOR_MCP_TOKEN`):
+
+```bash
+curl -s -X POST https://<production domain>/api/mcp \
+  -H 'content-type: application/json' -H 'accept: application/json, text/event-stream' \
+  -H "Authorization: Bearer $EXAMINATOOOOOR_MCP_TOKEN" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
+```
+
+The answer lists the seven exam tools. Without the token, the status is 401.
+
 ### Environment variables
 
 | Variable | Used for | Environments | Notes |
@@ -141,6 +188,7 @@ POSTGRES_URL_NON_POOLING=postgres://postgres@localhost:54329/examinatooooor
 BETTER_AUTH_SECRET=<output of: openssl rand -base64 32>
 BETTER_AUTH_URL=http://localhost:3000
 CRON_SECRET=<output of: openssl rand -hex 16>
+MCP_ADMIN_TOKEN=<output of: openssl rand -hex 32>
 ```
 
 A database on `localhost` or `127.0.0.1` uses no TLS and needs no `POSTGRES_CA_CERT`.
