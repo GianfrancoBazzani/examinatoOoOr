@@ -1,2 +1,2 @@
 // The one export point of all tables. Later tasks add the tables here.
-export {};
+export * from "./auth-schema";
