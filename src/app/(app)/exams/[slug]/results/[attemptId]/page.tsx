@@ -1,7 +1,9 @@
 import { CheckCircleIcon, XCircleIcon } from "@phosphor-icons/react/ssr";
+import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { StartExamButton } from "@/components/exams/start-exam-button";
+import { LeaderboardSwitch } from "@/components/leaderboard/leaderboard-switch";
 import { PageHeader } from "@/components/page-header";
 import { ReviewList } from "@/components/results/review-list";
 import { Rings, type Metric } from "@/components/rings";
@@ -11,6 +13,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { runnerPath } from "@/lib/attempt-api";
 import { requirePageUser } from "@/lib/auth/session";
 import { confirmOf, getExamPage } from "@/lib/data/exams";
+import { getLeaderboardViewer } from "@/lib/data/leaderboard";
 import { getResults, type ResultsData } from "@/lib/data/results";
 import { percentFloor } from "@/lib/exam/score";
 import { formatDuration, plural } from "@/lib/format";
@@ -43,7 +46,10 @@ export default function ResultsPage({ params }: PageProps<"/exams/[slug]/results
 async function ResultsContent({ params }: { params: Promise<{ slug: string; attemptId: string }> }) {
   const { user } = await requirePageUser();
   const { slug, attemptId } = await params;
-  const result = await getResults(user.id, slug, attemptId);
+  const [result, viewer] = await Promise.all([
+    getResults(user.id, slug, attemptId),
+    getLeaderboardViewer(user.id, slug),
+  ]);
   if (result.kind === "in_progress") redirect(runnerPath(slug, attemptId));
   if (result.kind === "not_found") notFound();
   const { data } = result;
@@ -57,7 +63,20 @@ async function ResultsContent({ params }: { params: Promise<{ slug: string; atte
           <Banner tone="info" title="The time ended. The app submitted your saved answers." />
         </div>
       ) : null}
-      {/* Part 4: the leaderboard card (spec 15.2, item 5) goes here, before "Try again". */}
+      {viewer?.hasFinishedAttempt ? (
+        // The leaderboard card (spec 15.2, item 5): the switch of spec 17.1 and a link to the leaderboard.
+        <div className="mt-6 rounded-card bg-surface p-4 lg:p-5">
+          <LeaderboardSwitch slug={data.slug} initialOn={viewer.hasEntry} />
+          <div className="mt-3 border-t border-separator pt-1">
+            <Link
+              href={`/leaderboard/${data.slug}`}
+              className="inline-flex min-h-11 items-center text-callout font-semibold text-accent"
+            >
+              Show the leaderboard
+            </Link>
+          </div>
+        </div>
+      ) : null}
       {data.canRetry ? <TryAgain userId={user.id} slug={data.slug} /> : null}
       <section aria-labelledby="review-title" className="mt-10">
         <h2 id="review-title" className="text-title-2">

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ShowResultsButton } from "@/components/exams/show-results-button";
+import { LeaderboardSwitch } from "@/components/leaderboard/leaderboard-switch";
 import { StartExamButton } from "@/components/exams/start-exam-button";
 import { LocalDate } from "@/components/local-date";
 import { Markdown } from "@/components/markdown";
@@ -14,11 +15,12 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { resultsPath, runnerPath } from "@/lib/attempt-api";
 import { requirePageUser } from "@/lib/auth/session";
 import { confirmOf, getExamPage, type ExamPageAttempt, type ExamPageData } from "@/lib/data/exams";
+import { getLeaderboardViewer } from "@/lib/data/leaderboard";
 import { percentFloor } from "@/lib/exam/score";
 import { formatMinutes, plural } from "@/lib/format";
 
-// Spec 13.2: the title, the description, the facts, the main action, and the attempts of the
-// student. Part 4 adds the leaderboard link.
+// Spec 13.2: the title, the description, the facts, the main action, the attempts of the
+// student, and the leaderboard link with the switch.
 export default function ExamPage({ params }: PageProps<"/exams/[slug]">) {
   return (
     <Suspense
@@ -44,7 +46,7 @@ export default function ExamPage({ params }: PageProps<"/exams/[slug]">) {
 async function ExamContent({ params }: { params: Promise<{ slug: string }> }) {
   const { user } = await requirePageUser();
   const { slug } = await params;
-  const page = await getExamPage(user.id, slug);
+  const [page, viewer] = await Promise.all([getExamPage(user.id, slug), getLeaderboardViewer(user.id, slug)]);
   if (!page) notFound();
 
   return (
@@ -68,6 +70,21 @@ async function ExamContent({ params }: { params: Promise<{ slug: string }> }) {
       ) : null}
       <MainAction page={page} />
       {page.attempts.length > 0 ? <YourAttempts slug={page.slug} attempts={page.attempts} /> : null}
+      <section aria-labelledby="leaderboard-title" className="mt-10">
+        {/* STYLE 11.5: a title with a chevron is a link. */}
+        <h2 id="leaderboard-title" className="min-w-0 text-title-2">
+          <Link href={`/leaderboard/${page.slug}`} className="inline-flex min-h-11 items-center gap-1">
+            Leaderboard
+            <CaretRightIcon aria-hidden weight="bold" size={16} className="text-ink-muted" />
+          </Link>
+        </h2>
+        {/* The switch shows only with a finished attempt (spec 13.2 and 17.1). */}
+        {viewer?.hasFinishedAttempt ? (
+          <div className="mt-2 rounded-card bg-surface p-4 lg:p-5">
+            <LeaderboardSwitch slug={page.slug} initialOn={viewer.hasEntry} />
+          </div>
+        ) : null}
+      </section>
     </div>
   );
 }
