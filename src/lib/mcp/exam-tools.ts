@@ -11,6 +11,7 @@ import {
 } from "@/lib/data/admin-exams";
 import { EXAMPLE_EXAM } from "@/lib/exam/example";
 import { EXAM_RULES_TEXT, examJsonSchema, parseExamDocument, type ExamError } from "@/lib/exam/schema";
+import { EXAM_STATUSES } from "@/lib/exam/status";
 import { plural } from "@/lib/format";
 import { logToolCall, toolError, toolResult } from "@/lib/mcp/result";
 
@@ -20,7 +21,7 @@ import { logToolCall, toolError, toolResult } from "@/lib/mcp/result";
 
 type ToolResult = ReturnType<typeof toolResult>;
 
-const statusSchema = z.enum(["draft", "published", "archived"]);
+const statusSchema = z.enum(EXAM_STATUSES);
 
 const slugInput = z
   .string()

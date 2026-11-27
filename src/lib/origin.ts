@@ -2,9 +2,12 @@
 // check of the `Origin` header (spec 12.2). No server-only: it reads only the
 // request and one string.
 
+// A URL with no scheme, or with a scheme such as mailto: or file:, has the
+// origin "null": that counts as a URL that cannot be parsed.
 function originOf(url: string | undefined): string | null {
   if (!url || !URL.canParse(url)) return null;
-  return new URL(url).origin;
+  const origin = new URL(url).origin;
+  return origin === "null" ? null : origin;
 }
 
 /** The origin of configuredUrl (BETTER_AUTH_URL) if it is set. If not, the origin of request.url. */

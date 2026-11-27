@@ -700,13 +700,13 @@ A grouped list is one card that contains rows.
 <header class="flex items-end justify-between gap-3">
   <div class="min-w-0">
     <p class="text-footnote font-semibold uppercase tracking-wide text-ink/60">Friday, Nov 27</p>
-    <h1 class="text-large-title lg:text-display">Exams</h1>
+    <h1 class="break-words text-large-title lg:text-display">Exams</h1>
   </div>
   <button aria-label="Profile" class="glass pressable grid size-11 flex-none place-items-center rounded-full text-headline">GB</button>
 </header>
 ```
 
-The page header scrolls with the page.
+The page header scrolls with the page. The `<h1>` has `break-words`, thus a long word in a title (for example the title of an exam) does not make the page wider.
 
 ### 11.7 Tab bar (compact and medium)
 
@@ -1192,7 +1192,7 @@ const label = "Score 86%, pass mark 60%, progress 24 of 30, time 42 of 60 minute
 
 An exam in a list shows: a title, a status, meta data, and a ring set.
 
-- Row (compact): icon tile, title (`truncate text-headline`), one line with the status and the meta data (`truncate text-footnote text-ink-muted`), ring set of 44px at the end.
+- Row (compact): icon tile of a row with two lines (`grid size-10 flex-none place-items-center rounded-tile bg-fill`, icon 20px, section 10), title (`truncate text-headline`), one line with the status and the meta data (`truncate text-footnote text-ink-muted`), ring set of 44px at the end.
 - In a row, the status is the first word of the second line: `<span class="font-semibold text-success">Passed</span> · 30 questions · 60 min`. Use `text-accent` for In progress, `text-success` for Passed, and `text-danger` for Failed. Not started has no color.
 - Card (medium and wide): ring set of 72px at the start, then the title, the meta data, and a chip.
 - Meta data has this format: `30 questions · 60 min`. An exam with no time limit shows only the number of questions.
@@ -1506,7 +1506,7 @@ The description of an exam, a question, an answer option, and an explanation are
 
 | Element | Render |
 | --- | --- |
-| Paragraph, bold, italic, list, block quote | The element with the text classes of the guide. The size and the color of the text come from the container: the component takes a `className`, for example `text-body` or `text-title-3`. Blocks have `space-y-3` between them. A bullet list is `list-disc pl-6`, a numbered list is `list-decimal pl-6`, and a task list has no bullets. The items of a list have `space-y-1`. A loose list (blank lines between its items) has `space-y-3` between its items, and each item has `space-y-3` between its paragraphs. A block quote has `border-l-2 border-separator pl-4 text-ink-muted` |
+| Paragraph, bold, italic, list, block quote | The element with the text classes of the guide. The size and the color of the text come from the container: the component takes a `className`, for example `text-body` or `text-title-3`. Blocks have `space-y-3` between them. A bullet list is `list-disc pl-6`, a numbered list is `list-decimal pl-6`, and a task list has no bullets. The items of a list have `space-y-1`. A loose list (blank lines between its items) has `space-y-3` between its items, and an item with paragraphs has `space-y-3` between them. An item of a tight list has no space class, because a margin would make the line of a checkbox or an image taller. A block quote has `border-l-2 border-separator pl-4 text-ink-muted` |
 | Heading (all levels) | A paragraph with `font-semibold` |
 | Inline code | `font-mono text-footnote rounded-badge bg-surface-inset px-1.5 py-0.5` |
 | Code block | The `pre` element gets `overflow-x-auto rounded-field bg-surface-inset p-4 font-mono text-footnote` (section 13.4). No color for the syntax |
@@ -2143,5 +2143,6 @@ Not tested:
 | 2026-11-27 | The Button has a variant Plain danger: Plain in `text-danger`, for an action that ends something but deletes no data. The element has one text color class only | Design |
 | 2026-11-27 | Markdown content takes its text size from its container. A heading in Markdown is bold text. Links and images accept only `https` addresses. HTML shows as text | Design |
 | 2026-11-27 | The facts of an exam are one card with a grid of two columns on phone and four columns from the medium width, in `text-headline` | Design |
+| 2026-11-27 | The icon tile of a two-line exam row is `size-10`. The title of the page header has `break-words` | Design |
 
 "Owner" is a decision of the product owner. "Design" is a design decision that the owner can change.

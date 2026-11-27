@@ -11,7 +11,8 @@ const envSchema = z.object({
   POSTGRES_URL_NON_POOLING: z.url().optional(),
   POSTGRES_CA_CERT: optionalString,
   BETTER_AUTH_SECRET: z.string().min(32),
-  BETTER_AUTH_URL: z.url().optional(),
+  // z.url() also accepts "localhost:3000", "mailto:" and "file:" URLs: their origin is "null".
+  BETTER_AUTH_URL: z.url({ protocol: /^https?$/ }).optional(),
   MCP_ADMIN_TOKEN: optionalString,
   CRON_SECRET: optionalString,
 });

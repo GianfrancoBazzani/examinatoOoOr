@@ -37,8 +37,13 @@ function remarkHtmlBlockAsParagraph() {
 type HastNode = { type: string; tagName?: string; value?: string; children?: HastNode[] };
 
 // A loose list (blank lines between its items) puts the blocks of each item in <p> elements.
+// A tight list has only inline children in an item.
+function hasParagraph(item: HastNode | undefined): boolean {
+  return (item?.children ?? []).some((child) => child.tagName === "p");
+}
+
 function isLooseList(node: HastNode | undefined): boolean {
-  return (node?.children ?? []).some((item) => (item.children ?? []).some((child) => child.tagName === "p"));
+  return (node?.children ?? []).some(hasParagraph);
 }
 
 function textOf(node: HastNode | undefined): string {
@@ -80,7 +85,8 @@ const components: Components = {
     </ol>
   ),
   // The blocks of an item in a loose list (each in a <p>) have the space of blocks between them.
-  li: ({ children }) => <li className="space-y-3">{children}</li>,
+  // Only then: in a tight item the margin would make the line box of a checkbox or an image larger.
+  li: ({ node, children }) => <li className={hasParagraph(node) ? "space-y-3" : undefined}>{children}</li>,
   // The checkbox of a task list item (remark-gfm). It shows a state; the student cannot change it.
   input: ({ checked }) => <input type="checkbox" checked={checked} disabled className="mr-2 align-middle" />,
   hr: () => <hr className="border-separator" />,
