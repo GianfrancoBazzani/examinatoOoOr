@@ -17,9 +17,11 @@ export type ScoreResult = {
 };
 
 // An answer with zero options is "not answered". The type of the question
-// gives the rule of the points.
-export function questionResult(question: Question, selected: string[] | undefined): QuestionResult {
-  if (!selected || selected.length === 0) return "not_answered";
+// gives the rule of the points. The stored answers come from `jsonb`: a value
+// that is not an array (for example the text "ab" or a number) also counts as
+// "not answered", thus it never gives points and never throws.
+export function questionResult(question: Question, selected: unknown): QuestionResult {
+  if (!Array.isArray(selected) || selected.length === 0) return "not_answered";
   return QUESTION_TYPES[question.type].isCorrect(question, selected) ? "correct" : "incorrect";
 }
 

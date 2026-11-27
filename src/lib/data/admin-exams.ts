@@ -1,8 +1,8 @@
 import "server-only";
 import { isDeepStrictEqual } from "node:util";
-import { and, asc, count, desc, eq, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, sql } from "drizzle-orm";
 import { db, type Tx } from "@/lib/db/client";
-import { exam, examVersion } from "@/lib/db/schema";
+import { attempt, exam, examVersion } from "@/lib/db/schema";
 import { buildQuestionIndex, examTotals, type ExamDocument } from "@/lib/exam/schema";
 import { canChangeStatus, type ExamStatus } from "@/lib/exam/status";
 
@@ -31,7 +31,15 @@ export type AdminExamSummary = {
 
 /** The number of attempts of each exam id. */
 async function countAttempts(client: DbClient, examIds: string[]): Promise<Map<string, number>> {
-  return new Map(examIds.map((id) => [id, 0]));
+  const counts = new Map(examIds.map((id) => [id, 0]));
+  if (examIds.length === 0) return counts;
+  const rows = await client
+    .select({ examId: attempt.examId, attempts: count() })
+    .from(attempt)
+    .where(inArray(attempt.examId, examIds))
+    .groupBy(attempt.examId);
+  for (const row of rows) counts.set(row.examId, row.attempts);
+  return counts;
 }
 
 /** The number of leaderboard entries of each exam id. */

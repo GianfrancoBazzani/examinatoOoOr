@@ -18,6 +18,8 @@ export function questionMarkdown(input: {
     typeParts.instruction,
     typeParts.markdownAnswerLines(question, selected),
   ];
-  if (question.explanation) blocks.push(`**Explanation:** ${question.explanation}`);
+  // An explanation of only spaces has no line.
+  const explanation = question.explanation?.trim();
+  if (explanation) blocks.push(`**Explanation:** ${explanation}`);
   return blocks.join("\n\n");
 }

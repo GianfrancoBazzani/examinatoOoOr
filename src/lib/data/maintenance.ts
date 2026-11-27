@@ -1,10 +1,12 @@
 import "server-only";
 import { lt, sql } from "drizzle-orm";
+import { finishTimeEndedAttempts } from "@/lib/data/attempts";
 import { db } from "@/lib/db/client";
 import { rateLimit, session, verification } from "@/lib/db/schema";
 
-// The deletions of the maintenance job (spec 20.5, task 2). Each statement is
-// safe to run two times: a second run finds no row and deletes nothing.
+// The tasks of the maintenance job (spec 20.5): task 1 finishes the attempts
+// that are "Time ended", task 2 deletes the expired rows of Better Auth. Each
+// task is safe to run two times: a second run finds no row and changes nothing.
 
 // The time columns of the auth tables are `timestamp` without time zone and hold UTC values.
 const nowUtc = sql`(now() at time zone 'utc')`;
@@ -35,4 +37,16 @@ export async function deleteExpiredAuthRows(): Promise<{
     verifications: verifications.length,
     rateLimits: rateLimits.length,
   };
+}
+
+/** Runs the tasks of the maintenance job. Returns the number of rows that each task changed. */
+export async function runMaintenance(): Promise<{
+  attempts: number;
+  sessions: number;
+  verifications: number;
+  rateLimits: number;
+}> {
+  const attempts = await finishTimeEndedAttempts();
+  const auth = await deleteExpiredAuthRows();
+  return { attempts, ...auth };
 }

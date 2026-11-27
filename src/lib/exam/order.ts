@@ -16,7 +16,15 @@ export function compareResults(a: RankedResult, b: RankedResult): number {
   const scoreB = b.scorePoints * a.maxPoints;
   if (scoreA !== scoreB) return scoreB - scoreA; // the higher score is first
   if (a.durationSeconds !== b.durationSeconds) return a.durationSeconds - b.durationSeconds;
-  return Date.parse(a.finishedAt) - Date.parse(b.finishedAt); // the earlier end time is first
+  // The earlier end time is first. An end time that cannot be parsed is after
+  // each valid end time, and two such end times are equal: the order stays
+  // consistent (NaN would make each comparison false).
+  const timeA = Date.parse(a.finishedAt);
+  const timeB = Date.parse(b.finishedAt);
+  const validA = !Number.isNaN(timeA);
+  const validB = !Number.isNaN(timeB);
+  if (validA !== validB) return validA ? -1 : 1;
+  return validA ? timeA - timeB : 0;
 }
 
 export function bestResult<T extends RankedResult>(results: readonly T[]): T | null {
