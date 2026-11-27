@@ -136,7 +136,7 @@ curl -s -X POST https://<production domain>/api/mcp \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
 ```
 
-The answer lists the seven exam tools. Without the token, the status is 401.
+The answer lists eight tools: the seven exam tools and `create_password_reset_link`. Without the token, the status is 401.
 
 ### Environment variables
 
@@ -159,8 +159,25 @@ The answer lists the seven exam tools. Without the token, the status is 401.
 - `pnpm db:generate` makes SQL migration files from `src/lib/db/schema.ts`. The files are in `drizzle/` and in git.
 - `pnpm db:migrate` applies them. Both scripts read `POSTGRES_URL_NON_POOLING` (and `POSTGRES_CA_CERT`) from `.env.local`.
 - **The owner applies a migration by hand before the deployment that needs it.** The build on Vercel does not apply migrations.
-- All environments use one database. Thus a migration changes the database of production immediately. After students use the app, make a dump with `pg_dump` before each migration.
+- All environments use one database: local work, the preview deployments, and production. Thus a migration changes the database of production immediately.
+- After students use the app, make a dump before each migration. Refer to [Backups](#backups).
 - A migration must keep the code of the current deployment in operation. Add a column first, deploy, and remove an old column in a later migration.
+- For local work, use a test account, not the account of a student. A mistake in local work changes the data of the students.
+
+The order for a change of the database:
+
+1. Make a dump. Refer to [Backups](#backups).
+2. `pnpm db:migrate`.
+3. Deploy the code that needs the change.
+
+When the Better Auth configuration (`src/lib/auth/auth.ts`) changes, make its schema again, and then make a migration:
+
+```bash
+pnpm dlx auth@latest generate --config src/lib/auth/auth.ts --output src/lib/db/auth-schema.ts --yes
+pnpm db:generate
+```
+
+If `src/lib/db/auth-schema.ts` has no change, `pnpm db:generate` says "No schema changes" and makes no file.
 
 ## Local database
 
@@ -192,6 +209,105 @@ MCP_ADMIN_TOKEN=<output of: openssl rand -hex 32>
 ```
 
 A database on `localhost` or `127.0.0.1` uses no TLS and needs no `POSTGRES_CA_CERT`.
+
+## Reset a password
+
+The app sends no email. A student who forgot the password asks you, and you make a reset link with the MCP tool `create_password_reset_link`.
+
+1. The student tells you the email address of the account.
+2. Ask the agent for a reset link for that address, for example: "Make a password reset link for student@example.com".
+3. The agent calls `create_password_reset_link` with the address. Capital letters and spaces at the start and the end are permitted.
+4. The tool looks for the account. If no account has the address, the tool returns an error and makes no link. Ask the student for the address of the account.
+5. The tool returns the URL of the link, the time when it expires (24 hours later), and the email address of the account as stored.
+6. Send the URL in an email to the email address of the account, and to no other address. Thus only a person who can read that mailbox can use the link.
+7. The student opens the URL. The app checks the link and opens the page "Set a new password".
+8. The student types a new password and selects "Save password".
+9. The app stores the new password, makes the link unusable, and ends all sessions of the account on all devices. The student signs in with the new password.
+
+- A link works one time and for 24 hours. A used or expired link shows "This link is not valid. Ask for a new link." Then make a new link.
+- A new link does not stop an older link that is not used. Each link works until it is used or expires. Thus do not send more than one link for one request.
+- **A reset link gives access to the account.** The result of the tool stays in the records of the agent (the conversation and its transcripts). Keep those records private.
+- The app never writes a reset link or its token to its log. The log line of a call has only the tool name, the result, and the duration.
+- The request log of Vercel shows the path of a link that a student opened, with its token, for 1 hour. Only you can read that log. A used link does not work again.
+- Only the MCP tool can start a reset. The HTTP path `/api/auth/request-password-reset` answers 404.
+- For local work, the tool makes a link for `http://localhost:3000`. If the tool says that the link has an incorrect address, set `BETTER_AUTH_URL` to the address of the app and deploy again.
+
+## Backups
+
+Supabase Free has no backups. Make a dump with `pg_dump`:
+
+- before and after an important exam,
+- before each migration.
+
+`pg_dump` must have a major version that is equal to or later than the Postgres version of Supabase. Check the Postgres version in the Supabase dashboard (Settings, then Infrastructure), and check `pg_dump --version`.
+
+In the repository, load the values of Supabase:
+
+```bash
+vercel env pull .env.local
+set -a; source .env.local; set +a
+node -e 'const u = new URL(process.env.POSTGRES_URL_NON_POOLING); console.log(u.hostname, u.port)'
+```
+
+- `vercel env pull` replaces `.env.local`. Add the local values again after the dump. Refer to step 6 of the first setup.
+- The last command shows the host and the port, and not the password. The host must be the session pooler of Supabase (a host of `pooler.supabase.com`) and the port must be 5432. If the host is `localhost`, the dump is of the local database, not of Supabase.
+
+Then, in the same shell, go to a folder outside the repository and make the dump:
+
+```bash
+mkdir -p ~/examinatooooor-backups && cd ~/examinatooooor-backups
+pg_dump "$POSTGRES_URL_NON_POOLING" --no-owner --format=custom --file=backup-$(date +%F).dump
+```
+
+**The dump contains password hashes and session rows.** Keep the file in a safe place. Do not put it in git, and do not send it by email.
+
+## Operation rules
+
+- **A deployment during an exam is permitted.** The endpoints of the runner keep their addresses. A change of their format must stay compatible with the previous deployment.
+- **To change the MCP token:** make a new value (`openssl rand -hex 32`), change `MCP_ADMIN_TOKEN` in Vercel, deploy again, and change the environment variable of the agent (`EXAMINATOOOOOR_MCP_TOKEN`). Do this immediately if the token was in a place that is not safe.
+- **To delete the account of a student:** delete the row of the student in the `user` table, with the table editor of the Supabase dashboard. The database then deletes the sessions, the attempts, and the leaderboard entries of that student. The first version has no tool for this.
+- **To change a display name that is not acceptable:** change the `name` column of that row in the `user` table.
+
+## Limits of the free plans
+
+| Limit | Value | Effect and action |
+| --- | --- | --- |
+| Supabase: database size | 500 MB | The estimate for the app is less than 50 MB |
+| Supabase: pause | After 7 days of low activity | The maintenance job prevents it. If a pause occurs, resume the project in the Supabase dashboard. This is possible for one year |
+| Supabase: backups | None | Before and after an important exam, make a dump. Refer to [Backups](#backups) |
+| Supabase: connections | 200 pooler clients, 15 database connections | The app uses a small pool |
+| Supabase: data that leave the database | 5 GB each month | The estimate for the app is less than 1 GB |
+| Vercel: use | Personal and non-commercial | A university project is permitted |
+| Vercel: functions | 1,000,000 calls and 4 hours of active CPU each month. 300 seconds for one call | A class of 300 students uses a small part |
+| Vercel: request body | 4.5 MB | The exam document has a maximum of 512 KB |
+| Vercel: logs | Runtime logs stay for 1 hour | Read the log soon after a problem |
+| Vercel: deployments | 100 each day | No effect |
+
+## Maintenance job
+
+`vercel.json` runs the Route Handler `GET /api/cron/maintenance` each hour with Vercel Schedules. The job:
+
+1. finishes each attempt that is "Time ended",
+2. deletes the rows of Better Auth that are expired: sessions, verification values (also the reset links), and rate limit counters older than 24 hours,
+3. keeps the Supabase project active with its queries, thus Supabase does not pause it.
+
+- The handler accepts a request only with the header `Authorization: Bearer <CRON_SECRET>`. Vercel sends it.
+- Each task is safe to run two times. The answer gives the number of rows that each task changed.
+- Check it by hand:
+
+```bash
+curl -s https://<production domain>/api/cron/maintenance -H "Authorization: Bearer $CRON_SECRET"
+```
+
+Vercel Schedules is a beta feature. If it is not available, replace the `schedules` block of `vercel.json` with a Cron Job of Vercel one time each day (the free plan permits one run each day):
+
+```json
+{
+  "crons": [{ "path": "/api/cron/maintenance", "schedule": "0 3 * * *" }]
+}
+```
+
+A student still gets the results of a "Time ended" attempt with the "Show results" button.
 
 ## Development
 
