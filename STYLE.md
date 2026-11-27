@@ -562,7 +562,7 @@ For the change of page, read `node_modules/next/dist/docs/01-app/02-guides/view-
 
 ## 10. Icons
 
-- Icon set: [Phosphor](https://phosphoricons.com). Package: `@phosphor-icons/react`. It is not installed yet. Refer to section 15.4.
+- Icon set: [Phosphor](https://phosphoricons.com). Package: `@phosphor-icons/react`. It is installed (section 15.4). A Server Component, and a component with no `"use client"` that a Server Component can render, imports icons from `@phosphor-icons/react/ssr`.
 - Do not mix icon sets. Do not use emoji as icons.
 
 | Weight | Use |
@@ -1465,6 +1465,40 @@ Center it in the available space: one icon of 28px in `text-ink-muted`, a title 
 
 On a page with a halo, put the empty state in a card.
 
+### 13.11 Auth page
+
+The pages for the sign-in, the sign-up, and a forgotten password. They have no tab bar and no sidebar.
+
+```html
+<main class="flex flex-1 flex-col pt-safe pb-safe">
+  <div class="flex flex-1 items-center justify-center px-4 py-10 md:px-6 lg:px-8">
+    <div class="w-full max-w-md">
+      <p class="text-title-2">Name of the app</p>
+      <div class="mt-4 rounded-panel bg-surface p-5 lg:p-8">
+        <h1 class="text-title-1">Sign in</h1>
+        <!-- optional banner of section 11.15 (tone danger), then the fields of section 11.9 -->
+        <form class="mt-6 grid gap-4">
+          <!-- fields -->
+          <button type="submit" class="pressable mt-2 inline-flex h-12 w-full items-center justify-center gap-2 whitespace-nowrap rounded-full bg-accent-solid px-6 text-headline text-on-accent hover:brightness-90">Sign in</button>
+        </form>
+        <div class="mt-4 flex flex-col items-center gap-1">
+          <a href="#" class="pressable inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-full px-5 text-callout font-semibold text-accent hover:bg-fill-subtle">Create an account</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+```
+
+- One card (`rounded-panel bg-surface p-5 lg:p-8`) in the center of the canvas, with a maximum width of 28rem (`max-w-md`).
+- The name of the app is above the card, in `text-title-2`.
+- The page title is in the card, in `text-title-1`.
+- The fields use section 11.9. The main action is one Large Primary button with the full width (`w-full`).
+- An error shows in a banner of section 11.15 with the tone danger, above the fields.
+- Links to the other auth pages are Medium Plain buttons (section 11.1), in the center below the form.
+- A note below the form uses `text-footnote text-ink-muted`.
+- The page has no halo.
+
 ---
 
 ## 14. Accessibility
@@ -2067,5 +2101,6 @@ Not tested:
 | 2026-11-27 | The edge of a state is a ring. The outline is only for the keyboard focus | Design |
 | 2026-11-27 | An error during an exam shows as a banner in the page, not as a toast | Design |
 | 2026-11-27 | The destinations are Exams, Leaderboard, and Profile | Owner |
+| 2026-11-27 | The auth pages are one card in the center of the canvas, with the name of the app above it, and no navigation and no halo | Design |
 
 "Owner" is a decision of the product owner. "Design" is a design decision that the owner can change.
