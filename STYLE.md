@@ -1500,6 +1500,24 @@ The pages for the sign-in, the sign-up, and a forgotten password. They have no t
 - A note below the form uses `text-footnote text-ink-muted`.
 - The page has no halo.
 
+### 13.12 Markdown content
+
+The description of an exam, a question, an answer option, and an explanation are Markdown. The component `Markdown` (`src/components/markdown.tsx`) renders it on the server and maps each element to these classes:
+
+| Element | Render |
+| --- | --- |
+| Paragraph, bold, italic, list, block quote | The element with the text classes of the guide. The size and the color of the text come from the container: the component takes a `className`, for example `text-body` or `text-title-3`. Blocks have `space-y-3` between them. A bullet list is `list-disc pl-6`, a numbered list is `list-decimal pl-6`, and a task list has no bullets. A block quote has `border-l-2 border-separator pl-4 text-ink-muted` |
+| Heading (all levels) | A paragraph with `font-semibold` |
+| Inline code | `font-mono text-footnote rounded-badge bg-surface-inset px-1.5 py-0.5` |
+| Code block | The `pre` element gets `overflow-x-auto rounded-field bg-surface-inset p-4 font-mono text-footnote` (section 13.4). No color for the syntax |
+| Table | The table in a `<div class="overflow-x-auto">`. Each cell has `border-b border-separator px-3 py-2`. A header cell adds `text-left font-semibold` |
+| Link | Only for an address that starts with `https://`: `<a target="_blank" rel="noopener noreferrer" class="text-accent underline">`. All other addresses: the text of the link with no `<a>` |
+| Image | Only for an address that starts with `https://`: `<img>` with `alt`, `loading="lazy"`, `referrerPolicy="no-referrer"`, and `rounded-block max-w-full`. All other addresses: the text alternative |
+
+- HTML in the source shows as text. A block of HTML is a paragraph with the source as text. The component does not use `dangerouslySetInnerHTML`.
+- The container has `break-words`, thus a long word does not make the page wider. A table and a code block scroll in their own container.
+- The component never puts a block element in a `<p>`. A refused link or image is plain text.
+
 ---
 
 ## 14. Accessibility
@@ -2104,5 +2122,6 @@ Not tested:
 | 2026-11-27 | The destinations are Exams, Leaderboard, and Profile | Owner |
 | 2026-11-27 | The auth pages are one card in the center of the canvas, with the name of the app above it, and no navigation and no halo | Design |
 | 2026-11-27 | The Button has a variant Plain danger: Plain in `text-danger`, for an action that ends something but deletes no data. The element has one text color class only | Design |
+| 2026-11-27 | Markdown content takes its text size from its container. A heading in Markdown is bold text. Links and images accept only `https` addresses. HTML shows as text | Design |
 
 "Owner" is a decision of the product owner. "Design" is a design decision that the owner can change.
