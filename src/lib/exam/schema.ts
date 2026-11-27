@@ -69,12 +69,46 @@ const examSchema = z
     { error: "send the exam as one JSON object." },
   );
 
-// The second pass over the input: the rules of each question type and unique
-// question ids. It runs also when the schema finds other errors, thus it
-// ignores values that do not have the correct form.
+// An image with an empty text alternative: "![](" or "![ ][". A simple
+// pattern, not a parser: it also finds the text in inline code and in a code
+// block (the rules text says so).
+const IMAGE_WITHOUT_ALT = /!\[\s*\][([]/;
+const IMAGE_ALT_MESSAGE = "an image must have a text alternative: ![text](https://…).";
+
+// The Markdown fields of the document (spec 8.5) with their paths.
+function markdownFields(input: Record<string, unknown>): { path: (string | number)[]; value: unknown }[] {
+  const fields: { path: (string | number)[]; value: unknown }[] = [
+    { path: ["description"], value: input.description },
+  ];
+  if (!Array.isArray(input.questions)) return fields;
+  input.questions.forEach((question, index) => {
+    if (!isRecord(question)) return;
+    fields.push({ path: ["questions", index, "prompt"], value: question.prompt });
+    if (Array.isArray(question.options)) {
+      question.options.forEach((option, optionIndex) => {
+        if (isRecord(option)) {
+          fields.push({ path: ["questions", index, "options", optionIndex, "text"], value: option.text });
+        }
+      });
+    }
+    fields.push({ path: ["questions", index, "explanation"], value: question.explanation });
+  });
+  return fields;
+}
+
+// The second pass over the input: the rules of each question type, unique
+// question ids, and the text alternative of each image (spec 8.5). It runs
+// also when the schema finds other errors, thus it ignores values that do not
+// have the correct form.
 function documentRuleIssues(input: unknown): RuleIssue[] {
-  if (!isRecord(input) || !Array.isArray(input.questions)) return [];
+  if (!isRecord(input)) return [];
   const issues: RuleIssue[] = [];
+  for (const field of markdownFields(input)) {
+    if (typeof field.value === "string" && IMAGE_WITHOUT_ALT.test(field.value)) {
+      issues.push({ path: field.path, message: IMAGE_ALT_MESSAGE });
+    }
+  }
+  if (!Array.isArray(input.questions)) return issues;
   const seen = new Set<string>();
   input.questions.forEach((question, index) => {
     for (const issue of questionRuleIssues(question)) {
@@ -173,7 +207,7 @@ Markdown in a document: "description", "prompt", "text", and "explanation" are M
 - Code blocks with fences: supported. The app shows them with no color for the syntax.
 - Tables: supported. A table scrolls in its own container.
 - Links: supported for https URLs only. A link opens in a new tab.
-- Images: supported for https URLs only. Write a text alternative for each image. The app does not store image files.
+- Images: supported for https URLs only. Write a text alternative for each image: ![text](https://…). An image with an empty text alternative is an error. The check also finds "![](" in inline code and in a code block: there, write the example in another form, for example with a word between the brackets. The app does not store image files.
 - Headings: the app shows a heading as bold text. The question is already the heading of the page.
 - HTML: not supported. The app shows HTML source as text.
 - Math notation: not supported.`;

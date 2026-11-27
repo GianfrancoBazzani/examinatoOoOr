@@ -45,9 +45,12 @@ async function ReviewContent({
 }: {
   params: Promise<{ slug: string; attemptId: string; number: string }>;
 }) {
-  const { user } = await requirePageUser();
   const { slug, attemptId, number: numberText } = await params;
-  if (!NUMBER.test(numberText)) notFound();
+  const valid = NUMBER.test(numberText);
+  const { user } = await requirePageUser(
+    valid ? reviewPath(slug, attemptId, Number(numberText)) : resultsPath(slug, attemptId),
+  );
+  if (!valid) notFound();
   const data = await getReviewQuestion(user.id, slug, attemptId, Number(numberText));
   if (!data) notFound();
 

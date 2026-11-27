@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Banner } from "@/components/ui/banner";
 import { Button, buttonClass } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
@@ -17,17 +17,34 @@ const NO_CONNECTION = "The app cannot reach the server. Check your connection an
 // or expired, and for an account that no longer exists.
 const LINK_CODES = new Set(["INVALID_TOKEN", "USER_NOT_FOUND"]);
 
+/**
+ * Removes the token and the error of the link from the address and from the
+ * history of the browser. Only an event handler or an effect calls it.
+ */
+function removeLinkParams() {
+  const url = new URL(window.location.href);
+  url.searchParams.delete("token");
+  url.searchParams.delete("error");
+  window.history.replaceState(null, "", url);
+}
+
 // Step 8 of spec 11.6. The reset link of the MCP tool goes to
 // /api/auth/reset-password/<token>. Better Auth checks the token and sends the
 // browser here with `?token=…`, or with `?error=INVALID_TOKEN`.
 export function ResetPasswordForm() {
   const params = useSearchParams();
-  const token = params.get("token");
+  // Read one time: the address loses the token after a reset, and when the
+  // page shows that the link is not valid.
+  const [token] = useState(() => params.get("token"));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [linkNotValid, setLinkNotValid] = useState(false);
+  const [linkNotValid, setLinkNotValid] = useState(() => !token || params.has("error"));
 
-  if (!token || params.has("error") || linkNotValid) {
+  useEffect(() => {
+    if (linkNotValid) removeLinkParams();
+  }, [linkNotValid]);
+
+  if (!token || linkNotValid) {
     return (
       <>
         <Banner tone="danger" title={NOT_VALID} />
@@ -56,6 +73,7 @@ export function ResetPasswordForm() {
         // the previous user (spec 7.5). The student signs in with the new password.
         // An absolute URL, as in the sign-out button: the lint rule of Next.js
         // refuses a relative one.
+        removeLinkParams();
         window.location.assign(new URL("/sign-in", window.location.origin));
         return;
       }

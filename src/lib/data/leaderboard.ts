@@ -235,6 +235,26 @@ export const getLeaderboardViewer = cache(
 );
 
 /**
+ * The two facts of the switch on the exam page and on the results page (spec
+ * 13.2 and 17.1): a finished attempt, and the entry. One small query, with no
+ * ranking. Null for an unknown slug and for a draft.
+ */
+export async function getLeaderboardSwitchState(
+  userId: string,
+  slug: string,
+): Promise<{ hasFinishedAttempt: boolean; hasEntry: boolean } | null> {
+  const [state] = await db
+    .select({
+      hasFinishedAttempt: finishedAttemptOf(userId).mapWith(Boolean),
+      hasEntry: entryOf(userId).mapWith(Boolean),
+    })
+    .from(exam)
+    .where(and(eq(exam.slug, slug), visibleStatus))
+    .limit(1);
+  return state ?? null;
+}
+
+/**
  * Turns the entry of the student on or off (spec 17.1). The insert makes an
  * entry only if the student has a finished attempt of the exam. Safe to run
  * two times. `on` is always the state that the database has after the call.

@@ -31,7 +31,7 @@ export default function ExamsPage() {
 }
 
 async function ExamsContent() {
-  const { user } = await requirePageUser();
+  const { user } = await requirePageUser("/exams");
   const { open, closed } = await listExamsForStudent(user.id);
 
   if (open.length === 0 && closed.length === 0) {

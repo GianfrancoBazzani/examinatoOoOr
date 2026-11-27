@@ -32,10 +32,14 @@ export const getPageSession: () => Promise<AppSession | null> = cache(() =>
   readSession(true),
 );
 
-/** For Server Components. Redirects to /sign-in when there is no session. */
-export async function requirePageUser(): Promise<AppSession> {
+/**
+ * For Server Components. Redirects to /sign-in when there is no session, also
+ * when the cookie is present but the session ended. `next` is the path of the
+ * page (a path of this app): the sign-in then opens that page again.
+ */
+export async function requirePageUser(next?: string): Promise<AppSession> {
   const session = await getPageSession();
-  if (!session) redirect("/sign-in");
+  if (!session) redirect(next ? `/sign-in?next=${encodeURIComponent(next)}` : "/sign-in");
   return session;
 }
 

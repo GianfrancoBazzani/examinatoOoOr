@@ -5,9 +5,14 @@ export function plural(count: number, singular: string, pluralWord: string): str
   return `${count} ${count === 1 ? singular : pluralWord}`;
 }
 
+/** Seconds in whole minutes, rounded: 3600 gives 60. */
+export function wholeMinutes(seconds: number): number {
+  return Math.round(seconds / 60);
+}
+
 /** A time limit in whole minutes: 3600 gives "60 min". */
 export function formatMinutes(seconds: number): string {
-  return `${Math.round(seconds / 60)} min`;
+  return `${wholeMinutes(seconds)} min`;
 }
 
 /** A clock: "42:10" below one hour, "1:02:05" for one hour and more. */

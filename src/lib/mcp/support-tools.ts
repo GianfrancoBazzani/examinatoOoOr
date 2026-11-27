@@ -32,6 +32,7 @@ export function registerSupportTools(server: McpServer, context: { origin: strin
         expiresAt: z.string().describe("The time when the link stops working, as ISO 8601 text in UTC."),
         email: z.string().describe("The email address of the account, as stored."),
       }),
+      annotations: { destructiveHint: false },
     },
     ({ email }) =>
       // No slug: the email address does not go to the log.

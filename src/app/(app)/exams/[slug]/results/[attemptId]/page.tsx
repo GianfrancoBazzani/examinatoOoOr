@@ -10,13 +10,13 @@ import { Rings, type Metric } from "@/components/rings";
 import { Banner } from "@/components/ui/banner";
 import { Chip } from "@/components/ui/chip";
 import { Skeleton } from "@/components/ui/skeleton";
-import { runnerPath } from "@/lib/attempt-api";
+import { leaderboardPath, resultsPath, runnerPath } from "@/lib/attempt-api";
 import { requirePageUser } from "@/lib/auth/session";
 import { confirmOf, getExamPage } from "@/lib/data/exams";
-import { getLeaderboardViewer } from "@/lib/data/leaderboard";
+import { getLeaderboardSwitchState } from "@/lib/data/leaderboard";
 import { getResults, type ResultsData } from "@/lib/data/results";
 import { percentFloor } from "@/lib/exam/score";
-import { formatDuration, plural } from "@/lib/format";
+import { formatDuration, plural, wholeMinutes } from "@/lib/format";
 
 // The results page (spec 15.2, STYLE 13.8): a finished attempt of the signed-in student. The
 // title, the pass mark, and the questions come from the version of the attempt (spec 9.2). An
@@ -44,11 +44,11 @@ export default function ResultsPage({ params }: PageProps<"/exams/[slug]/results
 }
 
 async function ResultsContent({ params }: { params: Promise<{ slug: string; attemptId: string }> }) {
-  const { user } = await requirePageUser();
   const { slug, attemptId } = await params;
+  const { user } = await requirePageUser(resultsPath(slug, attemptId));
   const [result, viewer] = await Promise.all([
     getResults(user.id, slug, attemptId),
-    getLeaderboardViewer(user.id, slug),
+    getLeaderboardSwitchState(user.id, slug),
   ]);
   if (result.kind === "in_progress") redirect(runnerPath(slug, attemptId));
   if (result.kind === "not_found") notFound();
@@ -69,7 +69,7 @@ async function ResultsContent({ params }: { params: Promise<{ slug: string; atte
           <LeaderboardSwitch slug={data.slug} initialOn={viewer.hasEntry} />
           <div className="mt-3 border-t border-separator pt-1">
             <Link
-              href={`/leaderboard/${data.slug}`}
+              href={leaderboardPath(data.slug)}
               className="inline-flex min-h-11 items-center text-callout font-semibold text-accent"
             >
               Show the leaderboard
@@ -106,7 +106,8 @@ function ringsOf(data: ResultsData, percent: number): { rings: { metric: Metric;
     // The ring stops at a full circle (STYLE 12.6), thus the label stops at the limit too.
     const used = Math.min(data.durationSeconds, data.timeLimitSeconds);
     rings.push({ metric: "time", value: used / data.timeLimitSeconds });
-    parts.push(`time ${Math.round(used / 60)} of ${plural(Math.round(data.timeLimitSeconds / 60), "minute", "minutes")}`);
+    // A label for a screen reader: words, not the "min" of `formatMinutes`.
+    parts.push(`time ${wholeMinutes(used)} of ${plural(wholeMinutes(data.timeLimitSeconds), "minute", "minutes")}`);
   }
   return { rings, label: parts.join(", ") };
 }

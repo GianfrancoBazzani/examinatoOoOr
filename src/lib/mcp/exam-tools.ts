@@ -172,6 +172,7 @@ export function registerExamTools(server: McpServer, context: { origin: string }
         url: urlOutput,
         note: z.string().optional(),
       }),
+      annotations: { destructiveHint: false },
     },
     ({ exam, status }) =>
       logged("create_exam", documentSlug(exam), async () => {
@@ -213,6 +214,7 @@ export function registerExamTools(server: McpServer, context: { origin: string }
         url: urlOutput,
         note: z.string().optional(),
       }),
+      annotations: { destructiveHint: false },
     },
     ({ slug, exam }) =>
       logged("replace_exam", slug, async () => {
@@ -250,6 +252,7 @@ export function registerExamTools(server: McpServer, context: { origin: string }
         status: statusSchema.describe("The new status."),
       }),
       outputSchema: z.object({ slug: z.string(), status: statusSchema }),
+      annotations: { destructiveHint: false },
     },
     ({ slug, status }) =>
       logged("set_exam_status", slug, async () => {

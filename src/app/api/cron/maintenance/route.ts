@@ -12,5 +12,7 @@ export async function GET(request: Request) {
   if (!bearerMatches(request.headers.get("authorization"), env.CRON_SECRET, 16)) {
     return Response.json({ error: "unauthorized" }, { status: 401 });
   }
-  return Response.json(await runMaintenance());
+  const result = await runMaintenance();
+  // A task that failed gives the status 500, thus the logs of Vercel show the failed run.
+  return Response.json(result, { status: result.failed.length > 0 ? 500 : 200 });
 }

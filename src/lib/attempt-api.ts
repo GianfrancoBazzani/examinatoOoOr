@@ -44,19 +44,31 @@ export function examPath(slug: string): string {
   return `/exams/${slug}`;
 }
 
+/** The leaderboard of one exam. */
+export function leaderboardPath(slug: string): string {
+  return `/leaderboard/${slug}`;
+}
+
 /** The address of one endpoint of the runner (spec 14.4). */
 export function attemptApiPath(attemptId: string, endpoint: "state" | "answers" | "submit"): string {
   return `/api/attempts/${attemptId}/${endpoint}`;
 }
 
+// A whitespace character, an ASCII control character, or a backslash.
+const UNSAFE_IN_PATH = /[\s\x00-\x1f\x7f\\]/;
+
 /**
  * The `resultsUrl` of an answer of an endpoint, or null. Only a path of this
- * app is accepted: it starts with exactly one "/". "//host" and "/\host" are
- * addresses of another host for a browser, thus they are refused.
+ * app is accepted: it starts with exactly one "/". "//host" is an address of
+ * another host for a browser. A browser also removes tab and newline
+ * characters before it parses a URL ("/\t/host" becomes "//host") and reads
+ * "\" as "/", thus a value with a whitespace character, an ASCII control
+ * character, or a backslash is refused.
  */
 export function resultsUrlOf(body: unknown): string | null {
   const url = (body as { resultsUrl?: unknown } | null)?.resultsUrl;
-  return typeof url === "string" && /^\/(?![/\\])/.test(url) ? url : null;
+  if (typeof url !== "string" || UNSAFE_IN_PATH.test(url)) return null;
+  return /^\/(?!\/)/.test(url) ? url : null;
 }
 
 export function runnerPath(slug: string, attemptId: string): string {

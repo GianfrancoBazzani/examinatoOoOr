@@ -3,6 +3,10 @@
 import { XIcon } from "@phosphor-icons/react";
 import { useEffect, useId, useRef, useState } from "react";
 
+// The first form field of a sheet: an element with the `autofocus` attribute, or the first field that is not hidden or disabled.
+const FIRST_FIELD =
+  "[autofocus], input:not([type='hidden']):not(:disabled), select:not(:disabled), textarea:not(:disabled)";
+
 // STYLE 11.12 on a <dialog> element with showModal(): the browser keeps the
 // focus in the dialog, puts it in the top layer, and returns the focus to the
 // element that opened it. Compact: a sheet at the bottom. Medium and wide: a
@@ -11,7 +15,8 @@ import { useEffect, useId, useRef, useState } from "react";
 // The parent owns `open`. Escape, a press on the scrim, and the close button
 // call `onClose`. With `dismissible={false}` there is no close button, and
 // Escape and the scrim do nothing. The content renders only while the sheet
-// is open, thus each opening starts with empty fields.
+// is open, thus each opening starts with empty fields. A sheet with a form
+// field opens with the focus in its first field.
 export function Sheet({
   open,
   onClose,
@@ -34,7 +39,12 @@ export function Sheet({
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal();
+    if (open && !dialog.open) {
+      dialog.showModal();
+      // The browser puts the focus on the first element that can get it: the
+      // close button. A sheet with a form field puts it in its first field.
+      dialog.querySelector<HTMLElement>(FIRST_FIELD)?.focus();
+    }
     if (!open && dialog.open) dialog.close();
   }, [open, nativeCloses]);
 

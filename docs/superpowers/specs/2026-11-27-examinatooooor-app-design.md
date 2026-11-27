@@ -536,7 +536,7 @@ Fields of an option:
 | Code blocks with fences | Supported. The app shows them with the code style of `STYLE.md` section 13.4, with no color for the syntax |
 | Tables | Supported. A table scrolls in its own container |
 | Links | Supported for `https` URLs only. A link opens in a new tab |
-| Images | Supported for `https` URLs only. The author must write a text alternative. The app does not store image files |
+| Images | Supported for `https` URLs only. The author must write a text alternative: the server refuses an image with an empty text alternative (`![](…)`). The app does not store image files |
 | Headings | The app shows a heading as bold text. The question is already the heading of the page |
 | HTML | Not supported. The app shows HTML source as text |
 | Math notation | Not supported |
@@ -1664,6 +1664,7 @@ Rules:
 - The handler accepts a request only if its `Authorization` header is `Bearer <CRON_SECRET>`.
 - Vercel can send a run two times, and it does not try a failed run again. Each task must be safe to run more than one time.
 - The handler returns the number of rows that each task changed. This helps with a check by hand.
+- If a task fails, the other tasks still run, and the status of the answer is 500 with the same body. The list `failed` names the task.
 - Part 1 builds the job with tasks 2 and 3. Part 3 adds task 1.
 
 ### 20.6 Migrations

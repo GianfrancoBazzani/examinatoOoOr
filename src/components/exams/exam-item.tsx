@@ -5,7 +5,7 @@ import { Rings, type Metric } from "@/components/rings";
 import { Chip } from "@/components/ui/chip";
 import { examPath } from "@/lib/attempt-api";
 import type { ExamListItem, ExamRings, ExamStudentStatus } from "@/lib/data/exams";
-import { examMeta } from "@/lib/format";
+import { examMeta, plural, wholeMinutes } from "@/lib/format";
 
 // STYLE 13.1 and spec 13.1. The status word, its color in a row, and its chip.
 // "Time ended" uses the neutral chip and has no color in a row.
@@ -43,8 +43,9 @@ function ringsLabel(rings: ExamRings): string {
       : `progress ${rings.answeredCount} of ${rings.questionCount}`,
   ];
   if (rings.timeLimitSeconds !== null) {
-    const limit = Math.round(rings.timeLimitSeconds / 60);
-    parts.push(rings.usedMinutes === null ? "no time used yet" : `time ${rings.usedMinutes} of ${limit} minutes`);
+    // A label for a screen reader: words, not the "min" of `formatMinutes`.
+    const limit = plural(wholeMinutes(rings.timeLimitSeconds), "minute", "minutes");
+    parts.push(rings.usedMinutes === null ? "no time used yet" : `time ${rings.usedMinutes} of ${limit}`);
   }
   return parts.join(", ");
 }

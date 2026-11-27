@@ -336,6 +336,7 @@ pg_dump "$POSTGRES_URL_NON_POOLING" --no-owner --format=custom --file=backup-$(d
 
 - The handler accepts a request only with the header `Authorization: Bearer <CRON_SECRET>`. Vercel sends it.
 - Each task is safe to run two times. The answer gives the number of rows that each task changed.
+- If a task fails, the status is 500, and the list `failed` of the answer names the task. The other tasks still run.
 - Check it by hand:
 
 ```bash

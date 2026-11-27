@@ -87,12 +87,15 @@ export function ReviewCard({ data, copyText }: { data: ReviewData; copyText: str
           <CopyButton text={copyText} />
         </div>
       </div>
-      <h2
+      {/* The prompt is Markdown with block elements, thus not an <h2> (STYLE 13.4). */}
+      <div
+        role="heading"
+        aria-level={2}
         id={headingId}
         className={`mt-2 ${isLongPrompt(question.prompt) ? "max-w-[65ch] text-body" : "text-title-3"}`}
       >
         <Markdown source={question.prompt} lang={language} />
-      </h2>
+      </div>
       <p className="mt-4 text-footnote text-ink-muted">{QUESTION_TYPES[question.type].instruction}</p>
       <ul role="list" className="mt-2 grid grid-cols-1 gap-2.5">
         {question.options.map((option, index) => {

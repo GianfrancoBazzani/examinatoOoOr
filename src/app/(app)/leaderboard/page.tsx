@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
+import { leaderboardPath } from "@/lib/attempt-api";
 import { listLeaderboards } from "@/lib/data/leaderboard";
 import { plural } from "@/lib/format";
 
@@ -45,7 +46,7 @@ async function LeaderboardList() {
       {boards.map((board) => (
         <li key={board.slug} className="group">
           <Link
-            href={`/leaderboard/${board.slug}`}
+            href={leaderboardPath(board.slug)}
             className="pressable hoverable flex min-h-13 items-center gap-3 px-4 -outline-offset-2"
           >
             <span aria-hidden className="grid size-8 flex-none place-items-center rounded-tile bg-fill">

@@ -18,8 +18,9 @@ export const resetLinkStore = new AsyncLocalStorage<{ deliver: (url: string) => 
 /**
  * Asks Better Auth for a reset link and waits for the URL that it gives to
  * `sendResetPassword`. Better Auth can call that function after `requestReset`
- * returns, thus this function waits a maximum of 10 seconds. Returns null if
- * `requestReset` fails or no URL comes. Never throws.
+ * returns. The limit of 10 seconds starts before the call of `requestReset`
+ * and covers the call and the wait. Returns null if `requestReset` fails or no
+ * URL comes in time. Never throws.
  */
 export async function createPasswordResetLink(
   email: string,
@@ -32,18 +33,20 @@ export async function createPasswordResetLink(
     deliver = resolve;
   });
   let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<null>((resolve) => {
+    timer = setTimeout(() => resolve(null), WAIT_MS);
+  });
   try {
-    try {
-      await resetLinkStore.run({ deliver }, () => requestReset(email));
-    } catch {
-      return null;
-    }
-    const timeout = new Promise<null>((resolve) => {
-      timer = setTimeout(() => resolve(null), WAIT_MS);
-    });
+    const requested = resetLinkStore.run({ deliver }, () => requestReset(email));
+    // A rejection after the timeout must not be unhandled.
+    requested.catch(() => {});
+    const reachedServer = await Promise.race([requested.then(() => true), timeout]);
+    if (reachedServer === null) return null;
     const url = await Promise.race([delivered, timeout]);
     if (url === null) return null;
     return { url, expiresAt: new Date(requestedAt + RESET_LINK_SECONDS * 1000).toISOString() };
+  } catch {
+    return null;
   } finally {
     clearTimeout(timer);
   }

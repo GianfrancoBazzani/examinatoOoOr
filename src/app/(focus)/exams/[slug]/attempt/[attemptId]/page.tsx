@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { Markdown } from "@/components/markdown";
 import { Runner, type RunnerQuestion } from "@/components/runner/runner";
 import { Skeleton } from "@/components/ui/skeleton";
-import { resultsPath } from "@/lib/attempt-api";
+import { resultsPath, runnerPath } from "@/lib/attempt-api";
 import { requirePageUser } from "@/lib/auth/session";
 import { getRunnerData } from "@/lib/data/attempts";
 import { optionLetter } from "@/lib/exam/letters";
@@ -47,8 +47,8 @@ function RunnerSkeleton() {
 }
 
 async function RunnerContent({ params }: { params: Promise<{ slug: string; attemptId: string }> }) {
-  const { user } = await requirePageUser();
   const { slug, attemptId } = await params;
+  const { user } = await requirePageUser(runnerPath(slug, attemptId));
   const result = await getRunnerData(user.id, slug, attemptId);
   if (result.kind === "finished") redirect(resultsPath(slug, attemptId));
   if (result.kind === "not_found") notFound();

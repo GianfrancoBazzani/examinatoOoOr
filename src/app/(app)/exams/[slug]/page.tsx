@@ -12,10 +12,10 @@ import { Banner } from "@/components/ui/banner";
 import { buttonClass } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
 import { Skeleton } from "@/components/ui/skeleton";
-import { resultsPath, runnerPath } from "@/lib/attempt-api";
+import { examPath, leaderboardPath, resultsPath, runnerPath } from "@/lib/attempt-api";
 import { requirePageUser } from "@/lib/auth/session";
 import { confirmOf, getExamPage, type ExamPageAttempt, type ExamPageData } from "@/lib/data/exams";
-import { getLeaderboardViewer } from "@/lib/data/leaderboard";
+import { getLeaderboardSwitchState } from "@/lib/data/leaderboard";
 import { percentFloor } from "@/lib/exam/score";
 import { formatMinutes, plural } from "@/lib/format";
 
@@ -44,9 +44,9 @@ export default function ExamPage({ params }: PageProps<"/exams/[slug]">) {
 }
 
 async function ExamContent({ params }: { params: Promise<{ slug: string }> }) {
-  const { user } = await requirePageUser();
   const { slug } = await params;
-  const [page, viewer] = await Promise.all([getExamPage(user.id, slug), getLeaderboardViewer(user.id, slug)]);
+  const { user } = await requirePageUser(examPath(slug));
+  const [page, viewer] = await Promise.all([getExamPage(user.id, slug), getLeaderboardSwitchState(user.id, slug)]);
   if (!page) notFound();
 
   return (
@@ -73,7 +73,7 @@ async function ExamContent({ params }: { params: Promise<{ slug: string }> }) {
       <section aria-labelledby="leaderboard-title" className="mt-10">
         {/* STYLE 11.5: a title with a chevron is a link. */}
         <h2 id="leaderboard-title" className="min-w-0 text-title-2">
-          <Link href={`/leaderboard/${page.slug}`} className="inline-flex min-h-11 items-center gap-1">
+          <Link href={leaderboardPath(page.slug)} className="inline-flex min-h-11 items-center gap-1">
             Leaderboard
             <CaretRightIcon aria-hidden weight="bold" size={16} className="text-ink-muted" />
           </Link>

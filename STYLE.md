@@ -1306,12 +1306,13 @@ During an exam, the screen helps the student to think.
 ```html
 <article class="rounded-card bg-surface p-5 lg:p-8">
   <p class="text-caption font-semibold uppercase tracking-wide text-ink/60">Question 7</p>
-  <h1 id="question-7" class="mt-2 text-title-3">Which organelle makes most of the ATP in a eukaryotic cell?</h1>
+  <div role="heading" aria-level="1" id="question-7" class="mt-2 text-title-3"><p>Which organelle makes most of the ATP in a eukaryotic cell?</p></div>
   <p class="mt-4 text-footnote text-ink-muted">Choose one answer.</p>
   <div role="radiogroup" aria-labelledby="question-7" class="mt-2 grid gap-2.5"><!-- answer options --></div>
 </article>
 ```
 
+- The question text is Markdown with block elements, thus it is a `<div role="heading">`, not an `<h1>` or an `<h2>`. The runner uses `aria-level="1"`. The review card uses `aria-level="2"`.
 - The question text is `text-title-3`. A question of more than 140 characters uses `text-body` with a maximum width of 65 characters.
 - A line above the options tells the student how many answers are permitted: "Choose one answer." or "Choose all correct answers."
 - The group of options has the question as its name: `aria-labelledby`. Use `role="radiogroup"` for one answer and `role="group"` for more than one answer.
@@ -1474,7 +1475,7 @@ After an exam, the student can open a question from the review list. The page sh
 - A chip shows the result: Correct (`bg-success-soft text-success`, check circle), Incorrect (`bg-danger-soft text-danger`, x circle), or Not answered (`bg-fill text-ink`). The chip is in the line of the eyebrow, immediately before the copy button of section 13.4. The eyebrow is at the start of the line; the chip and the button are at the end.
 - An explanation, if the exam has one, is below the options: a `rounded-block bg-surface-inset p-4` block with the title "Explanation" in `text-footnote font-semibold text-ink-muted` and the text in `text-body`.
 - The review uses the app shell, not the focus mode.
-- The page has a page header "Review" with the title of the exam as its eyebrow. The question is an `h2`.
+- The page has a page header "Review" with the title of the exam as its eyebrow. The question is a heading of level 2 (section 13.4).
 
 ### 13.10 Empty state
 
@@ -2194,5 +2195,6 @@ Not tested:
 | 2026-11-27 | The word at the end of a review row of the results page is `text-footnote font-semibold`, not the size of the value at the end of a row of section 11.4. "Question N" is never cut | Design |
 | 2026-11-27 | The leaderboard row is a row with two lines of the grouped list: the rank (`w-8`) and the avatar at the start, the name and `31:02 · attempt 2` in the middle, and the percent in the Score color at the end | Design |
 | 2026-11-27 | A disabled switch has the opacity of a disabled button (40%) on its track | Design |
+| 2026-11-28 | The question text of the question card is a `<div role="heading">` with `aria-level`, not a heading element. The Markdown of the question has block elements, and a block element in a heading element is not valid HTML | Design |
 
 "Owner" is a decision of the product owner. "Design" is a design decision that the owner can change.

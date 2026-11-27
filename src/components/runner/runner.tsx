@@ -245,8 +245,9 @@ export function Runner({
     // The time got to zero during the wait: the "Time is up" dialog and its submit take over.
     // `finished`: the store opens the results; `not_found`: the page says that the exam is not
     // available. In each case the runner does not open the exam page.
+    // `signed_out` with all answers saved: the exam page opens, and it sends the student to the sign-in.
     if (phase !== "open" || status === "finished" || status === "not_found") dispatch({ type: "leaveCancel" });
-    else if (saved && status === "ok") store.navigate(examPath(slug));
+    else if (saved && (status === "ok" || status === "signed_out")) store.navigate(examPath(slug));
     else dispatch({ type: "leaveFailed" });
   }
 
@@ -351,12 +352,15 @@ export function Runner({
             <p className="text-caption font-semibold uppercase tracking-wide text-ink/60">
               Question {number} · {question.points === 1 ? "1 point" : `${question.points} points`}
             </p>
-            <h1
+            {/* The prompt is Markdown with block elements, thus not an <h1> (STYLE 13.4). */}
+            <div
+              role="heading"
+              aria-level={1}
               id={headingId}
               className={`mt-2 ${question.longPrompt ? "max-w-[65ch] text-body" : "text-title-3"}`}
             >
               {question.prompt}
-            </h1>
+            </div>
             <p className="mt-4 text-footnote text-ink-muted">{question.instruction}</p>
             <AnswerOptions
               key={question.id}

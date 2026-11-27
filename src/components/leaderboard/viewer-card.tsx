@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { LeaderboardSwitch } from "@/components/leaderboard/leaderboard-switch";
 import { buttonClass } from "@/components/ui/button";
+import { leaderboardPath } from "@/lib/attempt-api";
 import { getPageSession } from "@/lib/auth/session";
 import { getLeaderboardViewer } from "@/lib/data/leaderboard";
 
@@ -14,7 +15,7 @@ export async function ViewerCard({ slug, className }: { slug: string; className?
   if (!session) {
     return (
       <div className={`rounded-card bg-surface p-4 lg:p-5 ${className ?? ""}`}>
-        <Link href={`/sign-in?next=/leaderboard/${slug}`} className={buttonClass("tinted", "md", "w-full md:w-auto")}>
+        <Link href={`/sign-in?next=${encodeURIComponent(leaderboardPath(slug))}`} className={buttonClass("tinted", "md", "w-full md:w-auto")}>
           Sign in to show your score
         </Link>
       </div>

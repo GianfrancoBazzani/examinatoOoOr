@@ -4,6 +4,7 @@ import { db } from "@/lib/db/client";
 import { attempt, exam, examVersion } from "@/lib/db/schema";
 import { bestResult } from "@/lib/exam/order";
 import { percentFloor } from "@/lib/exam/score";
+import { wholeMinutes } from "@/lib/format";
 
 // The exams of the exam list and the exam page (spec 13.1 and 13.2), with the
 // attempts of the student. The functions only read. They read the small
@@ -106,10 +107,6 @@ type ListAttempt = {
 
 type VersionFacts = { questionCount: number; timeLimitSeconds: number | null; passMarkPercent: number };
 
-function minutes(seconds: number): number {
-  return Math.round(seconds / 60);
-}
-
 /** A part from 0 to 1, with a maximum of 1. */
 function part(value: number, whole: number): number {
   return whole > 0 ? Math.min(1, Math.max(0, value / whole)) : 0;
@@ -131,7 +128,7 @@ function emptyRings(version: VersionFacts): ExamRings {
 function timeOf(version: VersionFacts, usedSeconds: number): { time: number | null; usedMinutes: number | null } {
   if (version.timeLimitSeconds === null) return { time: null, usedMinutes: null };
   const used = Math.min(usedSeconds, version.timeLimitSeconds);
-  return { time: part(used, version.timeLimitSeconds), usedMinutes: minutes(used) };
+  return { time: part(used, version.timeLimitSeconds), usedMinutes: wholeMinutes(used) };
 }
 
 /** The status and the rings of one exam (the tables of spec 13.1 and 15.1). */

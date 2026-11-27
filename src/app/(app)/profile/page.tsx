@@ -23,7 +23,7 @@ export default function ProfilePage() {
 }
 
 async function ProfileContent() {
-  const { sessionId, user } = await requirePageUser();
+  const { sessionId, user } = await requirePageUser("/profile");
   const sessions = await listSessions(user.id, sessionId);
   // Only the name of the browser and the system goes to the browser.
   const sessionItems = sessions.map((row) => ({
