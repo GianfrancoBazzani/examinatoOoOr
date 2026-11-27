@@ -3,6 +3,7 @@ import { and, eq, ne, sql } from "drizzle-orm";
 import { isUuid } from "@/lib/attempt-api";
 import { db } from "@/lib/db/client";
 import { attempt, exam, examVersion } from "@/lib/db/schema";
+import { promptExcerpt } from "@/lib/exam/excerpt";
 import type { ExamDocument } from "@/lib/exam/schema";
 import { questionResult, type QuestionResult } from "@/lib/exam/score";
 import type { Question } from "@/lib/exam/types";
@@ -47,16 +48,6 @@ export type ReviewData = {
   flagged: boolean;
   result: QuestionResult;
 };
-
-const EXCERPT_LENGTH = 80;
-
-/** The first line of the prompt, with a maximum of 80 characters. */
-function excerptOf(prompt: string): string {
-  const firstLine = prompt.trim().split(/\r?\n/, 1)[0].trim();
-  const characters = Array.from(firstLine); // code points: a cut never splits a character
-  if (characters.length <= EXCERPT_LENGTH) return firstLine;
-  return `${characters.slice(0, EXCERPT_LENGTH - 1).join("").trimEnd()}…`;
-}
 
 /** The stored answer of one question: an array of texts, or none. */
 function selectedOf(answers: Record<string, unknown>, questionId: string): string[] {
@@ -131,7 +122,7 @@ export async function getResults(
       timeLimitSeconds: row.timeLimitSeconds,
       rows: row.document.questions.map((question, index) => ({
         number: index + 1,
-        excerpt: excerptOf(question.prompt),
+        excerpt: promptExcerpt(question.prompt),
         result: questionResult(question, selectedOf(row.answers, question.id)),
         flagged: flagged.has(question.id),
       })),

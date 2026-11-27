@@ -58,11 +58,21 @@ export async function attemptCaller(
   return { userId: session.user.id, attemptId };
 }
 
-/** Step 4: the body as the schema wants it, or the error `invalid`. A body that is not JSON is `invalid`. */
+/** The largest body of a POST endpoint, in bytes: 256 KB. */
+const MAX_BODY_BYTES = 262_144;
+
+/**
+ * Step 4: the body as the schema wants it, or the error `invalid`. A body that
+ * is not JSON is `invalid`. A request with no `Content-Length`, with a value
+ * that is not a number, or with more than 256 KB is `invalid` before the body
+ * is read. (The `fetch` of the browser sends the length of a JSON body.)
+ */
 export async function readBody<T>(
   request: Request,
   schema: z.ZodType<T>,
 ): Promise<{ data: T } | Response> {
+  const length = request.headers.get("content-length")?.trim() ?? "";
+  if (!/^\d{1,9}$/.test(length) || Number(length) > MAX_BODY_BYTES) return apiErrorNow("invalid");
   let value: unknown;
   try {
     value = await request.json();

@@ -39,14 +39,39 @@ export async function deleteExpiredAuthRows(): Promise<{
   };
 }
 
-/** Runs the tasks of the maintenance job. Returns the number of rows that each task changed. */
+/**
+ * Runs one task. An error of the task is logged with the name of the task and
+ * the name of the error (no row data), and gives null: the other tasks still run.
+ */
+async function runTask<T>(name: string, task: () => Promise<T>): Promise<T | null> {
+  try {
+    return await task();
+  } catch (error) {
+    console.error(`maintenance: task ${name} failed: ${error instanceof Error ? error.name : typeof error}`);
+    return null;
+  }
+}
+
+/**
+ * Runs the tasks of the maintenance job, each one independent of the others.
+ * Returns the number of rows that each task changed (0 for a task that
+ * failed), and the names of the tasks that failed.
+ */
 export async function runMaintenance(): Promise<{
   attempts: number;
   sessions: number;
   verifications: number;
   rateLimits: number;
+  failed: string[];
 }> {
-  const attempts = await finishTimeEndedAttempts();
-  const auth = await deleteExpiredAuthRows();
-  return { attempts, ...auth };
+  const attempts = await runTask("attempts", finishTimeEndedAttempts);
+  const auth = await runTask("auth", deleteExpiredAuthRows);
+  const failed = [...(attempts === null ? ["attempts"] : []), ...(auth === null ? ["auth"] : [])];
+  return {
+    attempts: attempts ?? 0,
+    sessions: auth?.sessions ?? 0,
+    verifications: auth?.verifications ?? 0,
+    rateLimits: auth?.rateLimits ?? 0,
+    failed,
+  };
 }

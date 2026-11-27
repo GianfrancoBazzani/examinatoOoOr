@@ -42,10 +42,12 @@ export function ReviewList({
               <span aria-hidden className={`grid size-7 flex-none place-items-center rounded-full ${result.badge}`}>
                 <result.Icon weight="bold" size={16} />
               </span>
-              <span className="flex min-w-0 flex-1 items-center justify-between gap-3 border-b border-separator py-3 group-last:border-b-0">
-                <span className="block min-w-0">
-                  <span className="flex min-w-0 items-center gap-1">
-                    <span className="truncate text-headline">
+              <span className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-separator py-3 group-last:border-b-0">
+                {/* "Question N" is never cut: it sets the smallest width of this part (no min-w-0
+                    here). The excerpt adds no width (contain-inline-size) and is cut. */}
+                <span className="block flex-1">
+                  <span className="flex items-center gap-1">
+                    <span className="flex-none whitespace-nowrap text-headline">
                       Question {row.number}
                       {row.flagged ? <span className="sr-only">, flagged</span> : null}
                     </span>
@@ -53,13 +55,17 @@ export function ReviewList({
                       <FlagIcon aria-hidden weight="fill" size={16} className="flex-none text-warning" />
                     ) : null}
                   </span>
-                  <span lang={language} className="block truncate text-footnote text-ink-muted">
+                  <span lang={language} className="block truncate text-footnote text-ink-muted contain-inline-size">
                     {row.excerpt}
                   </span>
                 </span>
-                <span className="flex flex-none items-center gap-1">
-                  <span className={`text-footnote font-semibold ${result.wordClass}`}>{result.word}</span>
-                  <CaretRightIcon aria-hidden weight="bold" size={13} className="text-ink-faint" />
+                {/* With no space next to the title (a narrow screen, large text), the word and the
+                    caret go below it, at the end of the row. The word wraps, never the title. */}
+                <span className="ml-auto flex min-w-0 items-center gap-1">
+                  <span className={`min-w-0 break-words text-end text-footnote font-semibold ${result.wordClass}`}>
+                    {result.word}
+                  </span>
+                  <CaretRightIcon aria-hidden weight="bold" size={13} className="flex-none text-ink-faint" />
                 </span>
               </span>
             </Link>

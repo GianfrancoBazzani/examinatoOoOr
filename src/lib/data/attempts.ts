@@ -444,7 +444,8 @@ const MAINTENANCE_BATCH = 200;
 /**
  * Finishes the attempts that are "Time ended" (spec 14.9 and 20.5), a maximum
  * of 200, each one in its own transaction. Returns the number that it
- * finished. Safe to run two times: a finished attempt does not change.
+ * finished. An attempt that fails is logged and skipped. Safe to run two
+ * times: a finished attempt does not change.
  */
 export async function finishTimeEndedAttempts(): Promise<number> {
   const rows = await db
@@ -455,8 +456,14 @@ export async function finishTimeEndedAttempts(): Promise<number> {
     .limit(MAINTENANCE_BATCH);
   let finished = 0;
   for (const { id } of rows) {
-    const result = await db.transaction((tx) => finishInTx(tx, id, null, null));
-    if (result.kind === "finished_now") finished += 1;
+    // One attempt that fails does not stop the others: the next run tries it again.
+    try {
+      const result = await db.transaction((tx) => finishInTx(tx, id, null, null));
+      if (result.kind === "finished_now") finished += 1;
+    } catch (error) {
+      // No row data in the log: only the task and the name of the error.
+      console.error(`maintenance: finish attempt failed: ${error instanceof Error ? error.name : typeof error}`);
+    }
   }
   return finished;
 }

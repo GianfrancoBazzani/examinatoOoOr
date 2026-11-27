@@ -13,7 +13,7 @@ import { Chip } from "@/components/ui/chip";
 import { Skeleton } from "@/components/ui/skeleton";
 import { resultsPath, runnerPath } from "@/lib/attempt-api";
 import { requirePageUser } from "@/lib/auth/session";
-import { getExamPage, type ExamPageAttempt, type ExamPageData } from "@/lib/data/exams";
+import { confirmOf, getExamPage, type ExamPageAttempt, type ExamPageData } from "@/lib/data/exams";
 import { percentFloor } from "@/lib/exam/score";
 import { formatMinutes, plural } from "@/lib/format";
 
@@ -110,15 +110,7 @@ function MainAction({ page }: { page: ExamPageData }) {
           <StartExamButton
             slug={page.slug}
             label="Start exam"
-            confirm={
-              page.timeLimitSeconds !== null || page.maxAttempts !== null
-                ? {
-                    timeLimitSeconds: page.timeLimitSeconds,
-                    attemptNumber: page.nextAttemptNumber,
-                    maxAttempts: page.maxAttempts,
-                  }
-                : null
-            }
+            confirm={confirmOf(page)}
           />
         </div>
       );

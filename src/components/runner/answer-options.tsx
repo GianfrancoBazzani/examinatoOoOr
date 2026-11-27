@@ -33,7 +33,7 @@ export function AnswerOptions({
 }): React.JSX.Element {
   const single = type === "single_choice";
   return (
-    <div role={single ? "radiogroup" : "group"} aria-labelledby={labelledBy} className="mt-2 grid gap-2.5">
+    <div role={single ? "radiogroup" : "group"} aria-labelledby={labelledBy} className="mt-2 grid grid-cols-1 gap-2.5">
       {options.map((option) => {
         const checked = selected.includes(option.id);
         return (

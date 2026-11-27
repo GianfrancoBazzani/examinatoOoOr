@@ -1347,22 +1347,32 @@ During an exam, the screen helps the student to think.
 Review states. The options are not inputs. Each option shows its result with words and an icon at the end.
 
 ```html
-<div class="flex min-h-14 items-center gap-3 rounded-block bg-success-soft px-4 py-3.5 inset-ring-2 inset-ring-success">
-  <span class="grid size-7 flex-none place-items-center rounded-full bg-success-solid text-footnote font-semibold text-on-success">B</span>
-  <span class="min-w-0 flex-1 break-words">The mitochondrion</span>
-  <span class="flex flex-none items-center gap-1 text-footnote font-semibold text-success"><!-- icon: check circle, fill, 20px -->Your answer</span>
-</div>
-<div class="mt-2.5 flex min-h-14 items-center gap-3 rounded-block bg-danger-soft px-4 py-3.5 inset-ring-2 inset-ring-danger">
-  <span class="grid size-7 flex-none place-items-center rounded-full bg-danger-solid text-footnote font-semibold text-on-danger">D</span>
-  <span class="min-w-0 flex-1 break-words">The ribosome</span>
-  <span class="flex flex-none items-center gap-1 text-footnote font-semibold text-danger"><!-- icon: x circle, fill, 20px -->Your answer</span>
-</div>
-<div class="mt-2.5 flex min-h-14 items-center gap-3 rounded-block bg-surface-inset px-4 py-3.5 inset-ring-2 inset-ring-success">
-  <span class="grid size-7 flex-none place-items-center rounded-full border-[1.5px] border-ink-muted text-footnote font-semibold text-ink-muted">B</span>
-  <span class="min-w-0 flex-1 break-words">The mitochondrion</span>
-  <span class="flex flex-none items-center gap-1 text-footnote font-semibold text-success"><!-- icon: check circle, regular, 20px -->Correct answer</span>
-</div>
+<ul role="list" class="mt-2 grid grid-cols-1 gap-2.5">
+  <li class="flex min-h-14 items-center gap-3 rounded-block bg-success-soft px-4 py-3.5 inset-ring-2 inset-ring-success">
+    <span class="grid size-7 flex-none place-items-center rounded-full bg-success-solid text-footnote font-semibold text-on-success">B</span>
+    <div class="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
+      <div class="min-w-0 flex-[1_1_10rem] break-words">The mitochondrion</div>
+      <span class="ml-auto flex flex-none items-center gap-1 text-footnote font-semibold text-success"><!-- icon: check circle, fill, 20px -->Your answer</span>
+    </div>
+  </li>
+  <li class="flex min-h-14 items-center gap-3 rounded-block bg-danger-soft px-4 py-3.5 inset-ring-2 inset-ring-danger">
+    <span class="grid size-7 flex-none place-items-center rounded-full bg-danger-solid text-footnote font-semibold text-on-danger">D</span>
+    <div class="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
+      <div class="min-w-0 flex-[1_1_10rem] break-words">The ribosome</div>
+      <span class="ml-auto flex flex-none items-center gap-1 text-footnote font-semibold text-danger"><!-- icon: x circle, fill, 20px -->Your answer</span>
+    </div>
+  </li>
+  <li class="flex min-h-14 items-center gap-3 rounded-block bg-surface-inset px-4 py-3.5 inset-ring-2 inset-ring-success">
+    <span class="grid size-7 flex-none place-items-center rounded-full border-[1.5px] border-ink-muted text-footnote font-semibold text-ink-muted">B</span>
+    <div class="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
+      <div class="min-w-0 flex-[1_1_10rem] break-words">The mitochondrion</div>
+      <span class="ml-auto flex flex-none items-center gap-1 text-footnote font-semibold text-success"><!-- icon: check circle, regular, 20px -->Correct answer</span>
+    </div>
+  </li>
+</ul>
 ```
+
+On a narrow screen the words at the end go below the text, at the end of the option.
 
 | Review state | Option | Badge | End of the option |
 | --- | --- | --- | --- |
@@ -1448,6 +1458,8 @@ Status badge of a review row: `grid size-7 flex-none place-items-center rounded-
 | Incorrect | `bg-danger-solid text-on-danger` | x, `bold` | "Incorrect" in `text-danger` |
 | Not answered | `bg-fill text-ink` | minus, `bold` | "Not answered" in `text-ink-muted` |
 
+The word at the end of a review row uses `text-footnote font-semibold`, smaller than the value at the end of a row of section 11.4, thus a row has space for "Question N" and the word at a width of 320px. "Question N" is never cut. With no space next to the title (a narrow screen, large text), the word and the caret go below the title, at the end of the row.
+
 A question that the student flagged shows a flag icon (`fill`, 16px, `text-warning`) after its title.
 
 The results page can use the halo. Do not use confetti or sound.
@@ -1460,6 +1472,7 @@ After an exam, the student can open a question from the review list. The page sh
 - A chip shows the result: Correct (`bg-success-soft text-success`, check circle), Incorrect (`bg-danger-soft text-danger`, x circle), or Not answered (`bg-fill text-ink`). The chip is in the line of the eyebrow, immediately before the copy button of section 13.4. The eyebrow is at the start of the line; the chip and the button are at the end.
 - An explanation, if the exam has one, is below the options: a `rounded-block bg-surface-inset p-4` block with the title "Explanation" in `text-footnote font-semibold text-ink-muted` and the text in `text-body`.
 - The review uses the app shell, not the focus mode.
+- The page has a page header "Review" with the title of the exam as its eyebrow. The question is an `h2`.
 
 ### 13.10 Empty state
 
@@ -2146,5 +2159,7 @@ Not tested:
 | 2026-11-27 | The facts of an exam are one card with a grid of two columns on phone and four columns from the medium width, in `text-headline` | Design |
 | 2026-11-27 | The icon tile of a two-line exam row is `size-10`. The title of the page header has `break-words` | Design |
 | 2026-11-27 | The result chip of the review card is in the line of the eyebrow, immediately before the copy button. Thus the two items at the top right of the card do not take the same place | Design |
+| 2026-11-27 | In a review state, the words at the end of an option go below the text on a narrow screen. The one-line recipe overflowed at 320px | Design |
+| 2026-11-27 | The word at the end of a review row of the results page is `text-footnote font-semibold`, not the size of the value at the end of a row of section 11.4. "Question N" is never cut | Design |
 
 "Owner" is a decision of the product owner. "Design" is a design decision that the owner can change.

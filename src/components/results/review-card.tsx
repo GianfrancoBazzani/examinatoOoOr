@@ -5,11 +5,9 @@ import { CopyButton } from "@/components/results/copy-button";
 import { Chip } from "@/components/ui/chip";
 import type { ReviewData } from "@/lib/data/results";
 import { optionLetter } from "@/lib/exam/letters";
+import { isLongPrompt } from "@/lib/exam/long-prompt";
 import type { QuestionResult } from "@/lib/exam/score";
 import { QUESTION_TYPES, type Option } from "@/lib/exam/types";
-
-/** STYLE 13.4: a question of more than 140 characters uses the body text. */
-const LONG_PROMPT = 140;
 
 // STYLE 13.9: the result chip, with the words and the icons of the results page.
 const RESULT_CHIP: Record<QuestionResult, React.JSX.Element> = {
@@ -91,7 +89,7 @@ export function ReviewCard({ data, copyText }: { data: ReviewData; copyText: str
       </div>
       <h2
         id={headingId}
-        className={`mt-2 ${question.prompt.length > LONG_PROMPT ? "max-w-[65ch] text-body" : "text-title-3"}`}
+        className={`mt-2 ${isLongPrompt(question.prompt) ? "max-w-[65ch] text-body" : "text-title-3"}`}
       >
         <Markdown source={question.prompt} lang={language} />
       </h2>

@@ -37,7 +37,12 @@ export function CopyButton({ text }: { text: string }): React.JSX.Element {
       // Inside the try: with no secure context `navigator.clipboard` is undefined.
       await navigator.clipboard.writeText(text);
     } catch {
-      // The button stays the same.
+      if (!mounted.current) return;
+      // The icon goes back to the copy icon: the check mark of an earlier copy does not show
+      // next to "Copy failed".
+      if (timer.current !== null) window.clearTimeout(timer.current);
+      timer.current = null;
+      setCopied(false);
       setMessage("Copy failed");
       return;
     }

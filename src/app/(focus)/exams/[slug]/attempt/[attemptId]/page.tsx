@@ -7,6 +7,7 @@ import { resultsPath } from "@/lib/attempt-api";
 import { requirePageUser } from "@/lib/auth/session";
 import { getRunnerData } from "@/lib/data/attempts";
 import { optionLetter } from "@/lib/exam/letters";
+import { isLongPrompt } from "@/lib/exam/long-prompt";
 import { QUESTION_TYPES } from "@/lib/exam/types";
 
 // The runner (spec 14.3). The page renders each prompt and each option with
@@ -14,9 +15,6 @@ import { QUESTION_TYPES } from "@/lib/exam/types";
 // props contain no correct flag and no explanation: getRunnerData gives the
 // public questions only. A render never changes data: a finished attempt
 // opens its results page, and an attempt that is "Time ended" stays as it is.
-
-/** STYLE 13.4: a question of more than 140 characters uses the body text. */
-const LONG_PROMPT = 140;
 
 export default function RunnerPage({ params }: PageProps<"/exams/[slug]/attempt/[attemptId]">) {
   return (
@@ -62,7 +60,7 @@ async function RunnerContent({ params }: { params: Promise<{ slug: string; attem
     instruction: QUESTION_TYPES[question.type].instruction,
     points: question.points,
     prompt: <Markdown source={question.prompt} lang={data.language} />,
-    longPrompt: question.prompt.length > LONG_PROMPT,
+    longPrompt: isLongPrompt(question.prompt),
     options: question.options.map((option, index) => ({
       id: option.id,
       letter: optionLetter(index),

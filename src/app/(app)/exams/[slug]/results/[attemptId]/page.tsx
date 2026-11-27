@@ -10,7 +10,7 @@ import { Chip } from "@/components/ui/chip";
 import { Skeleton } from "@/components/ui/skeleton";
 import { runnerPath } from "@/lib/attempt-api";
 import { requirePageUser } from "@/lib/auth/session";
-import { getExamPage } from "@/lib/data/exams";
+import { confirmOf, getExamPage } from "@/lib/data/exams";
 import { getResults, type ResultsData } from "@/lib/data/results";
 import { percentFloor } from "@/lib/exam/score";
 import { formatDuration, plural } from "@/lib/format";
@@ -105,7 +105,7 @@ function Hero({ data }: { data: ResultsData }) {
       <Rings rings={rings} passMark={data.passMarkPercent / 100} bead label={label} className="mx-auto size-52">
         <p className="numeral text-title-1">
           {percent}
-          <span className="text-footnote">%</span>
+          <span className="text-footnote text-ink-muted">%</span>
         </p>
       </Rings>
       <div className="mt-5 flex flex-wrap items-center justify-center gap-x-3 gap-y-2">
@@ -163,15 +163,7 @@ async function TryAgain({ userId, slug }: { userId: string; slug: string }) {
       <StartExamButton
         slug={page.slug}
         label="Try again"
-        confirm={
-          page.timeLimitSeconds !== null || page.maxAttempts !== null
-            ? {
-                timeLimitSeconds: page.timeLimitSeconds,
-                attemptNumber: page.nextAttemptNumber,
-                maxAttempts: page.maxAttempts,
-              }
-            : null
-        }
+        confirm={confirmOf(page)}
       />
     </div>
   );

@@ -288,6 +288,19 @@ function actionOf(
   return { action: "closed", activeAttemptId: null };
 }
 
+/** The values of the start dialog (spec 13.2), or null: an exam with no time limit and no limit of attempts starts with no dialog. */
+export type StartConfirm = { timeLimitSeconds: number | null; attemptNumber: number; maxAttempts: number | null } | null;
+
+/** The `confirm` value of the start button of an exam page ("Start exam" and "Try again"). */
+export function confirmOf(page: ExamPageData): StartConfirm {
+  if (page.timeLimitSeconds === null && page.maxAttempts === null) return null;
+  return {
+    timeLimitSeconds: page.timeLimitSeconds,
+    attemptNumber: page.nextAttemptNumber,
+    maxAttempts: page.maxAttempts,
+  };
+}
+
 /** The exam page of one exam, or null for an unknown slug and for a draft. */
 export async function getExamPage(userId: string, slug: string): Promise<ExamPageData | null> {
   const [row] = await db
