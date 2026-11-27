@@ -38,6 +38,19 @@ export function Sheet({
     if (!open && dialog.open) dialog.close();
   }, [open, nativeCloses]);
 
+  // An open modal dialog makes the rest of the document inert. When Next.js
+  // hides the page (a navigation, for example the start of an exam from this
+  // dialog), React Activity runs the cleanup of each effect but runs no effect
+  // while the page is hidden: thus the cleanup closes the dialog, or the page
+  // that shows now gets no press. When the page shows again, the effect above
+  // shows the dialog again if `open` is still true.
+  useEffect(() => {
+    const dialog = ref.current;
+    return () => {
+      if (dialog?.open) dialog.close();
+    };
+  }, []);
+
   // Escape. Without dismissible the browser must not close the dialog.
   function onCancel(event: React.SyntheticEvent<HTMLDialogElement>) {
     event.preventDefault();
