@@ -340,7 +340,7 @@ Compact and medium:
 ```
 +------------------------------+
 | FRIDAY, NOV 27          (GB) |  eyebrow, glass icon button
-| Summary                      |  page title
+| Exams                        |  page title
 |                              |
 | Last exam >                  |  section title
 | +--------------------------+ |
@@ -355,33 +355,33 @@ Compact and medium:
 | | [#] Calculus          (o)| |
 | +--------------------------+ |
 |                              |
-| ( *Summary  Exams  Profile ) (Q) |  glass tab bar, round glass button
+| ( *Exams  Leaderboard  Profile ) (Q) |  glass tab bar, round glass button
 +------------------------------+
 ```
 
 Wide:
 
 ```
-+--------------+-----------------------------------------------------+
-| .----------. | FRIDAY, NOV 27                  ( Search ) (Start)  |
-| | (o) Name | | Summary                                             |
-| |          | | +-----------------------------+ +-----------------+ |
-| | *Summary | | | Last exam           . - .   | | Next exam       | |
-| |  Exams   | | | 86%  24/30  42:10  ( 86% )  | | Calculus        | |
-| |  Profile | | +-----------------------------+ +-----------------+ |
-| |          | | All exams >                               Show all  |
-| |          | | +-------------+ +-------------+ +-------------+     |
-| |          | | | (o) Biology | | (o) Calculus| | (o) History |     |
-| '----------' | +-------------+ +-------------+ +-------------+     |
-+--------------+-----------------------------------------------------+
-  glass sidebar   content: grid of 12 columns, maximum width 72rem
++------------------+-----------------------------------------------------+
+| .--------------. | FRIDAY, NOV 27                  ( Search ) (Start)  |
+| | (o) Name     | | Exams                                               |
+| |              | | +-----------------------------+ +-----------------+ |
+| | *Exams       | | | Last exam           . - .   | | Next exam       | |
+| |  Leaderboard | | | 86%  24/30  42:10  ( 86% )  | | Calculus        | |
+| |  Profile     | | +-----------------------------+ +-----------------+ |
+| |              | | All exams >                               Show all  |
+| |              | | +-------------+ +-------------+ +-------------+     |
+| |              | | | (o) Biology | | (o) Calculus| | (o) History |     |
+| '--------------' | +-------------+ +-------------+ +-------------+     |
++------------------+-----------------------------------------------------+
+  glass sidebar       content: grid of 12 columns, maximum width 72rem
 ```
 
 Page container of the app shell:
 
 ```html
 <main class="px-4 pb-32 pt-safe md:px-6 lg:ml-[17.5rem] lg:px-8 lg:pb-10">
-  <div class="mx-auto max-w-6xl"><!-- page --></div>
+  <div class="mx-auto max-w-6xl pt-4 lg:pt-8"><!-- page --></div>
 </main>
 ```
 
@@ -699,7 +699,7 @@ A grouped list is one card that contains rows.
 <header class="flex items-end justify-between gap-3">
   <div class="min-w-0">
     <p class="text-footnote font-semibold uppercase tracking-wide text-ink/60">Friday, Nov 27</p>
-    <h1 class="text-large-title lg:text-display">Summary</h1>
+    <h1 class="text-large-title lg:text-display">Exams</h1>
   </div>
   <button aria-label="Profile" class="glass pressable grid size-11 flex-none place-items-center rounded-full text-headline">GB</button>
 </header>
@@ -714,10 +714,10 @@ The page header scrolls with the page.
   <div class="mx-auto flex max-w-md items-center justify-between gap-2 px-5 pb-6">
     <nav aria-label="Main" class="glass pointer-events-auto flex min-w-0 gap-1 rounded-full p-1">
       <a href="#" aria-current="page" class="flex h-14 w-20 min-w-0 flex-col items-center justify-center gap-0.5 rounded-full bg-fill">
-        <!-- icon: fill weight, 24px, text-accent --><span class="max-w-full truncate text-micro font-semibold">Summary</span>
+        <!-- icon: fill weight, 24px, text-accent --><span class="max-w-full truncate text-micro font-semibold">Exams</span>
       </a>
       <a href="#" class="flex h-14 w-20 min-w-0 flex-col items-center justify-center gap-0.5 rounded-full">
-        <!-- icon: regular weight, 24px --><span class="max-w-full truncate text-micro font-semibold">Exams</span>
+        <!-- icon: regular weight, 24px --><span class="max-w-full truncate text-micro font-semibold">Leaderboard</span>
       </a>
       <a href="#" class="flex h-14 w-20 min-w-0 flex-col items-center justify-center gap-0.5 rounded-full">
         <!-- icon: regular weight, 24px --><span class="max-w-full truncate text-micro font-semibold">Profile</span>
@@ -741,8 +741,8 @@ The page header scrolls with the page.
 <aside class="glass fixed inset-y-3 left-3 z-20 hidden w-64 flex-col rounded-panel p-3 lg:flex">
   <div class="flex items-center gap-2.5 px-3 py-3 text-title-3">Name of the app</div>
   <nav aria-label="Main" class="mt-3 grid gap-1">
-    <a href="#" aria-current="page" class="flex h-11 items-center gap-3 rounded-full bg-fill px-4 text-callout font-semibold"><!-- icon: fill weight, 20px, text-accent -->Summary</a>
-    <a href="#" class="hoverable flex h-11 items-center gap-3 rounded-full px-4 text-callout font-semibold"><!-- icon: regular weight, 20px -->Exams</a>
+    <a href="#" aria-current="page" class="flex h-11 items-center gap-3 rounded-full bg-fill px-4 text-callout font-semibold"><!-- icon: fill weight, 20px, text-accent -->Exams</a>
+    <a href="#" class="hoverable flex h-11 items-center gap-3 rounded-full px-4 text-callout font-semibold"><!-- icon: regular weight, 20px -->Leaderboard</a>
   </nav>
   <!-- optional footer at the bottom: mt-auto -->
 </aside>
@@ -1461,7 +1461,9 @@ After an exam, the student can open a question from the review list. The page sh
 
 ### 13.10 Empty state
 
-Center it in the available space: one icon of 28px in `text-ink-muted`, a title in `text-title-3`, one sentence in `text-ink-muted`, and one button.
+Center it in the available space: one icon of 28px in `text-ink-muted`, a title in `text-title-3`, one sentence in `text-ink-muted`, and an optional button.
+
+On a page with a halo, put the empty state in a card.
 
 ---
 
@@ -2062,5 +2064,6 @@ Not tested:
 | 2026-11-27 | The round ends of an arc are a part of its value, thus an arc never goes past a pass mark that the student did not reach | Design |
 | 2026-11-27 | The edge of a state is a ring. The outline is only for the keyboard focus | Design |
 | 2026-11-27 | An error during an exam shows as a banner in the page, not as a toast | Design |
+| 2026-11-27 | The destinations are Exams, Leaderboard, and Profile | Owner |
 
 "Owner" is a decision of the product owner. "Design" is a design decision that the owner can change.
