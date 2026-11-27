@@ -55,7 +55,15 @@ type UiAction =
   | { type: "restore" | "go"; index: number }
   | { type: "open"; sheet: Exclude<OpenSheet, "none">; unsaved: boolean }
   | {
-      type: "close" | "submitStart" | "submitFailed" | "resultsStart" | "resultsFailed" | "leaveStart" | "leaveFailed";
+      type:
+        | "close"
+        | "submitStart"
+        | "submitFailed"
+        | "resultsStart"
+        | "resultsFailed"
+        | "leaveStart"
+        | "leaveFailed"
+        | "leaveCancel";
     };
 
 const INITIAL_UI: Ui = {
@@ -86,6 +94,8 @@ function uiReducer(ui: Ui, action: UiAction): Ui {
       return { ...ui, leaveBusy: true, leaveFailed: false };
     case "leaveFailed":
       return { ...ui, leaveBusy: false, leaveFailed: true };
+    case "leaveCancel":
+      return { ...ui, leaveBusy: false, sheet: "none" };
     case "submitStart":
       return { ...ui, submitBusy: true, submitFailed: false };
     case "submitFailed":
@@ -229,7 +239,10 @@ export function Runner({
   // "Leave" (spec 14.10): flush, wait for the requests that run, and leave only if all answers are saved.
   async function leave() {
     dispatch({ type: "leaveStart" });
-    if (await store.settle(LEAVE_WAIT_MS)) store.navigate(`/exams/${slug}`);
+    const saved = await store.settle(LEAVE_WAIT_MS);
+    // The time got to zero during the wait: the "Time is up" dialog and its submit take over.
+    if (store.getSnapshot().phase !== "open") dispatch({ type: "leaveCancel" });
+    else if (saved) store.navigate(`/exams/${slug}`);
     else dispatch({ type: "leaveFailed" });
   }
 

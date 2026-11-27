@@ -419,7 +419,23 @@ export class AttemptSyncStore {
     for (const [questionId, entry] of Object.entries(this.entries)) {
       if (entry.retry === null) continue;
       this.clearRetry(entry);
-      this.send(questionId, false);
+      this.send(questionId, false, this.isTaintResend(entry));
+    }
+  }
+
+  /** I8: a confirmed question that is tainted goes again as a re-send: its retry is the retry of a re-send. */
+  private isTaintResend(entry: Entry): boolean {
+    return entry.tainted && isConfirmed(entry);
+  }
+
+  /**
+   * I8: after a pause of the saves (signed out), each tainted confirmed
+   * question whose 15 seconds already ended goes again now.
+   */
+  private resendTainted(): void {
+    for (const [questionId, entry] of Object.entries(this.entries)) {
+      if (!this.isTaintResend(entry) || entry.taintTimer !== null || entry.retry !== null) continue;
+      if (entry.inFlight === null && entry.debounce === null) this.send(questionId, false, true);
     }
   }
 
@@ -461,9 +477,10 @@ export class AttemptSyncStore {
       entry.touched = ++this.seq;
       entry.failures = 0;
       if (entry.tainted) {
-        // I8 (b).
+        // I8 (b): the re-send ends the taint if no stop came since the save
+        // that started the 15 seconds. Each other successful save starts them again.
         if (resend && entry.stops === entry.taintBase) entry.tainted = false;
-        else if (!resend) {
+        else {
           entry.taintBase = entry.stops;
           this.scheduleTaintResend(questionId);
         }
@@ -486,7 +503,8 @@ export class AttemptSyncStore {
       if (this.running && this.canSave()) {
         entry.retry = setTimeout(() => {
           entry.retry = null;
-          this.send(questionId, false);
+          // A failed re-send of a confirmed tainted question goes again too (I8).
+          this.send(questionId, false, this.isTaintResend(entry));
           this.update();
         }, backoffDelayMs(entry.failures));
       }
@@ -719,6 +737,7 @@ export class AttemptSyncStore {
     if (this.probe !== null) clearTimeout(this.probe);
     this.probe = null;
     this.sendAll(false);
+    this.resendTainted();
   }
 
   private async request(path: string, init: RequestInit): Promise<ApiResult> {

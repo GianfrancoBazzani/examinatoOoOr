@@ -8,7 +8,8 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 // each tick computes the value again, thus the display does not drift. A tick
 // runs at each change of the shown second and when the page shows again.
 
-class Countdown {
+/** Exported for a check script; the runner uses `useCountdown`. */
+export class Countdown {
   private deadlineMs: number | null = null;
   private offsetMs: number | null = null;
   private value: number | null = null;
@@ -47,21 +48,26 @@ class Countdown {
   private tick = (): void => {
     this.clear();
     let next: number | null = null;
+    let real = 0;
     let msLeft = 0;
     if (this.deadlineMs !== null && this.offsetMs !== null && !Number.isNaN(this.deadlineMs)) {
       msLeft = this.deadlineMs - (Date.now() + this.offsetMs);
-      next = Math.max(0, Math.ceil(msLeft / 1000));
+      real = Math.max(0, Math.ceil(msLeft / 1000));
+      next = real;
       // A new difference can move the clock back by a part of a second. The
-      // shown time does not go up by one second for that.
-      if (this.value !== null && next === this.value + 1) next = this.value;
+      // shown time does not go up by one second for that. Not from zero: a
+      // corrected clock with time left must leave zero, or the next zero (the
+      // real deadline) never comes.
+      if (this.value !== null && this.value > 0 && next === this.value + 1) next = this.value;
     }
     if (next !== this.value) {
       this.value = next;
       for (const listener of this.listeners) listener();
     }
-    if (next !== null && next > 0 && this.listeners.size > 0) {
-      // The next change of the shown second, and a small margin.
-      const wait = Math.max(0, msLeft - (next - 1) * 1000) + 20;
+    // A tick whenever real time is left, also while the clamp holds the shown value.
+    if (next !== null && real > 0 && this.listeners.size > 0) {
+      // The next change of the real second, and a small margin.
+      const wait = Math.max(0, msLeft - (real - 1) * 1000) + 20;
       this.timer = setTimeout(this.tick, Math.min(wait, 1020));
     }
   };

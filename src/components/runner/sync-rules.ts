@@ -47,7 +47,6 @@ export function isConfirmed(entry: SyncEntry): boolean {
   return entry.confirmed === entry.version;
 }
 
-/** The wait before try number `failures + 1`: 1, 2, 4, 8, then each 30 seconds (spec 14.6). */
 /**
  * The clock offset (server minus device) to keep after a new sample. A sample
  * of request midpoint `offset` has an error of at most half its round trip.
@@ -64,6 +63,7 @@ export function nextClock(
   return agree ? kept : sample;
 }
 
+/** The wait before try number `failures + 1`: 1, 2, 4, 8, then each 30 seconds (spec 14.6). */
 export function backoffDelayMs(failures: number): number {
   if (failures <= 0) return 0;
   return failures <= 4 ? 1000 * 2 ** (failures - 1) : 30_000;
