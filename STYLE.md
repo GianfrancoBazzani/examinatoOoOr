@@ -1457,7 +1457,7 @@ The results page can use the halo. Do not use confetti or sound.
 After an exam, the student can open a question from the review list. The page shows the question card of section 13.4 with these changes:
 
 - The answer options use the review states of section 13.5. The student cannot press them.
-- A chip at the top right of the card shows the result: Correct (`bg-success-soft text-success`, check circle), Incorrect (`bg-danger-soft text-danger`, x circle), or Not answered (`bg-fill text-ink`).
+- A chip shows the result: Correct (`bg-success-soft text-success`, check circle), Incorrect (`bg-danger-soft text-danger`, x circle), or Not answered (`bg-fill text-ink`). The chip is in the line of the eyebrow, immediately before the copy button of section 13.4. The eyebrow is at the start of the line; the chip and the button are at the end.
 - An explanation, if the exam has one, is below the options: a `rounded-block bg-surface-inset p-4` block with the title "Explanation" in `text-footnote font-semibold text-ink-muted` and the text in `text-body`.
 - The review uses the app shell, not the focus mode.
 
@@ -2145,5 +2145,6 @@ Not tested:
 | 2026-11-27 | Markdown content takes its text size from its container. A heading in Markdown is bold text. Links and images accept only `https` addresses. HTML shows as text | Design |
 | 2026-11-27 | The facts of an exam are one card with a grid of two columns on phone and four columns from the medium width, in `text-headline` | Design |
 | 2026-11-27 | The icon tile of a two-line exam row is `size-10`. The title of the page header has `break-words` | Design |
+| 2026-11-27 | The result chip of the review card is in the line of the eyebrow, immediately before the copy button. Thus the two items at the top right of the card do not take the same place | Design |
 
 "Owner" is a decision of the product owner. "Design" is a design decision that the owner can change.
