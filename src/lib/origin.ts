@@ -13,9 +13,11 @@ export function appOrigin(request: Request, configuredUrl: string | undefined): 
 }
 
 /**
- * With an Origin header: true only if it is equal to the origin of
- * request.url or to the origin of configuredUrl. With no Origin header: the
- * value of allowMissing.
+ * With an Origin header: true only if it is equal to the origin of the app.
+ * If configuredUrl is set, that is its origin only: the origin of request.url
+ * follows the Host header, thus a DNS rebinding page would pass a check
+ * against it. With no configuredUrl, the origin of request.url. With no Origin
+ * header: the value of allowMissing.
  */
 export function originAllowed(
   request: Request,
@@ -24,5 +26,5 @@ export function originAllowed(
 ): boolean {
   const header = request.headers.get("origin");
   if (header === null) return allowMissing;
-  return header === new URL(request.url).origin || header === originOf(configuredUrl);
+  return header === appOrigin(request, configuredUrl);
 }

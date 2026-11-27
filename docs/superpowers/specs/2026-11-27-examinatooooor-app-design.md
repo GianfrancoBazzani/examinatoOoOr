@@ -989,6 +989,7 @@ The token gives full control of all exams, shows all answer keys, and can make a
 - The tools that only read data have the annotation `readOnlyHint: true`. `delete_exam` has `destructiveHint: true`.
 - The `exam` argument of a tool is an open object in the `inputSchema`. The handler validates it with the full schema of section 8. Reason: the JSON Schema that the SDK makes from a Zod schema loses some rules, and a large schema in the list of tools costs tokens in each session of the agent.
 - Each call writes one line to the log: the tool, the slug, the result, and the duration. The line does not contain the token, an exam document, or a reset link.
+- The SDK refuses a call with an argument of an incorrect type, or with an unknown tool name, before the handler of the tool runs: such a call gets the error of the SDK and no log line.
 
 ### 12.4 Tools
 

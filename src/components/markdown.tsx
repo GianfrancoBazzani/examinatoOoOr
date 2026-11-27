@@ -34,7 +34,7 @@ function remarkHtmlBlockAsParagraph() {
   return walk;
 }
 
-type HastNode ={ type: string; value?: string; children?: HastNode[] };
+type HastNode = { type: string; value?: string; children?: HastNode[] };
 
 function textOf(node: HastNode | undefined): string {
   if (!node) return "";
@@ -68,7 +68,8 @@ const components: Components = {
       {children}
     </ol>
   ),
-  li: ({ children }) => <li>{children}</li>,
+  // A loose list puts each block of an item in a <p>: the item keeps the space of the blocks.
+  li: ({ children }) => <li className="space-y-3">{children}</li>,
   // The checkbox of a task list item (remark-gfm). It shows a state; the student cannot change it.
   input: ({ checked }) => <input type="checkbox" checked={checked} disabled className="mr-2 align-middle" />,
   hr: () => <hr className="border-separator" />,

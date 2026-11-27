@@ -68,10 +68,17 @@ function choiceRules(correctRule: (correctCount: number) => string | null) {
     if (!Array.isArray(question.options)) return [];
     const issues: RuleIssue[] = [];
 
+    // The schema already reports fewer than 2 options, an option that is not an object, and a
+    // "correct" that is not a boolean. With one of them the count is not sure: no second error.
+    const countKnown =
+      question.options.length >= 2 &&
+      question.options.every(
+        (option) => isRecord(option) && (option.correct === undefined || typeof option.correct === "boolean"),
+      );
     const correctCount = question.options.filter(
       (option) => isRecord(option) && option.correct === true,
     ).length;
-    const message = correctRule(correctCount);
+    const message = countKnown ? correctRule(correctCount) : null;
     if (message) issues.push({ path: ["options"], message });
 
     const seen = new Set<string>();

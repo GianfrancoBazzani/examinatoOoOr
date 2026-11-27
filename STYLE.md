@@ -1506,7 +1506,7 @@ The description of an exam, a question, an answer option, and an explanation are
 
 | Element | Render |
 | --- | --- |
-| Paragraph, bold, italic, list, block quote | The element with the text classes of the guide. The size and the color of the text come from the container: the component takes a `className`, for example `text-body` or `text-title-3`. Blocks have `space-y-3` between them. A bullet list is `list-disc pl-6`, a numbered list is `list-decimal pl-6`, and a task list has no bullets. A block quote has `border-l-2 border-separator pl-4 text-ink-muted` |
+| Paragraph, bold, italic, list, block quote | The element with the text classes of the guide. The size and the color of the text come from the container: the component takes a `className`, for example `text-body` or `text-title-3`. Blocks have `space-y-3` between them. A bullet list is `list-disc pl-6`, a numbered list is `list-decimal pl-6`, and a task list has no bullets. A list item has `space-y-3`, thus two paragraphs in one item (a loose list) do not touch. A block quote has `border-l-2 border-separator pl-4 text-ink-muted` |
 | Heading (all levels) | A paragraph with `font-semibold` |
 | Inline code | `font-mono text-footnote rounded-badge bg-surface-inset px-1.5 py-0.5` |
 | Code block | The `pre` element gets `overflow-x-auto rounded-field bg-surface-inset p-4 font-mono text-footnote` (section 13.4). No color for the syntax |
@@ -1517,6 +1517,25 @@ The description of an exam, a question, an answer option, and an explanation are
 - HTML in the source shows as text. A block of HTML is a paragraph with the source as text. The component does not use `dangerouslySetInnerHTML`.
 - The container has `break-words`, thus a long word does not make the page wider. A table and a code block scroll in their own container.
 - The component never puts a block element in a `<p>`. A refused link or image is plain text.
+- Footnotes are not supported.
+
+### 13.14 Exam facts
+
+The exam page (spec 13.2) shows the facts of the exam in one card, below the title and the description. Section 13.13 is reserved for the leaderboard row.
+
+```html
+<ul role="list" class="mt-6 grid grid-cols-2 gap-x-4 gap-y-3 rounded-card bg-surface p-4 text-headline md:grid-cols-4 lg:p-5">
+  <li>30 questions</li>
+  <li>60 min</li>
+  <li>Pass mark 70%</li>
+  <li>1 of 3 attempts</li>
+</ul>
+```
+
+- The facts are, in this order: the number of questions, the time limit, the pass mark, and the attempts that the student used.
+- The time limit uses the format of section 13.1 (`60 min`). An exam with no time limit shows `No time limit`.
+- The attempts show `1 of 3 attempts` with a maximum, and `2 attempts` with no maximum.
+- Two columns on phone, four columns from the medium width. The card uses the padding of a card (section 11.3).
 
 ---
 
@@ -2123,5 +2142,6 @@ Not tested:
 | 2026-11-27 | The auth pages are one card in the center of the canvas, with the name of the app above it, and no navigation and no halo | Design |
 | 2026-11-27 | The Button has a variant Plain danger: Plain in `text-danger`, for an action that ends something but deletes no data. The element has one text color class only | Design |
 | 2026-11-27 | Markdown content takes its text size from its container. A heading in Markdown is bold text. Links and images accept only `https` addresses. HTML shows as text | Design |
+| 2026-11-27 | The facts of an exam are one card with a grid of two columns on phone and four columns from the medium width, in `text-headline` | Design |
 
 "Owner" is a decision of the product owner. "Design" is a design decision that the owner can change.

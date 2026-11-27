@@ -44,5 +44,15 @@ export async function POST(request: Request): Promise<Response> {
   };
 
   // resourceUrl: the challenge of a 401 does not take the host from a forwarded header.
-  return withMcpAuth(handler, verifyToken, { required: true, resourceUrl: origin })(request);
+  const response = await withMcpAuth(handler, verifyToken, { required: true, resourceUrl: origin })(request);
+  return response.status === 401 ? plainBearerChallenge(response) : response;
+}
+
+// The 401 of withMcpAuth names a resource_metadata page of OAuth that this app does not serve,
+// thus an agent with an incorrect token can start an OAuth discovery. Spec 12.2: the 401 has
+// exactly `WWW-Authenticate: Bearer`.
+function plainBearerChallenge(response: Response): Response {
+  const headers = new Headers(response.headers);
+  headers.set("WWW-Authenticate", "Bearer");
+  return new Response(response.body, { status: 401, statusText: response.statusText, headers });
 }

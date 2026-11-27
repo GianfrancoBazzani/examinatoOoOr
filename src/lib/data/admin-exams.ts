@@ -63,11 +63,16 @@ function versionValues(examId: string, version: number, document: ExamDocument) 
   };
 }
 
-/** True if the error is a unique violation of Postgres. Drizzle puts the error of the driver in `cause`. */
-function isUniqueViolation(error: unknown): boolean {
+/**
+ * True if the error is a unique violation of Postgres on the slug of an exam
+ * (constraint `exam_slug_unique`). Drizzle puts the error of the driver in
+ * `cause`. A unique violation on another constraint is an unexpected error.
+ */
+function isSlugViolation(error: unknown): boolean {
   for (let current = error, depth = 0; current && depth < 3; depth++) {
     if (typeof current !== "object") return false;
-    if ((current as { code?: unknown }).code === "23505") return true;
+    const { code, constraint } = current as { code?: unknown; constraint?: unknown };
+    if (code === "23505") return constraint === "exam_slug_unique";
     current = (current as { cause?: unknown }).cause;
   }
   return false;
@@ -163,7 +168,7 @@ export async function adminCreateExam(
       await tx.insert(examVersion).values(versionValues(created.id, 1, document));
     });
   } catch (error) {
-    if (isUniqueViolation(error)) return { ok: false, reason: "slug_exists" };
+    if (isSlugViolation(error)) return { ok: false, reason: "slug_exists" };
     throw error;
   }
   return { ok: true, version: 1, status };
@@ -186,6 +191,7 @@ export async function adminReplaceExam(
       .from(examVersion)
       .where(and(eq(examVersion.examId, locked.id), eq(examVersion.version, locked.currentVersion)));
     // `jsonb` does not keep the order of the keys: compare the values, not the JSON text.
+    // If the row of the current version is missing, nothing is equal: a new version replaces it.
     if (current && isDeepStrictEqual(current.document, document)) {
       return { ok: true, version: locked.currentVersion, changed: false } as const;
     }

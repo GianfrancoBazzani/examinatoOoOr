@@ -90,12 +90,15 @@ function documentRuleIssues(input: unknown): RuleIssue[] {
 }
 
 function formatPath(path: readonly PropertyKey[]): string {
+  if (path.length === 0) return ROOT_PATH;
   let text = "";
   for (const key of path) {
     if (typeof key === "number") text += `[${key}]`;
+    // A key with the empty name, for example in {"": 1}, is written as [""].
+    else if (key === "") text += '[""]';
     else text += text ? `.${String(key)}` : String(key);
   }
-  return text || ROOT_PATH;
+  return text;
 }
 
 function jsonByteLength(input: unknown): number | null {
