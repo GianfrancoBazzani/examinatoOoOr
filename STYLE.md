@@ -1466,6 +1466,8 @@ The word at the end of a review row uses `text-footnote font-semibold`, smaller 
 
 A question that the student flagged shows a flag icon (`fill`, 16px, `text-warning`) after its title.
 
+The second line of a review row is the excerpt of the prompt: `block truncate text-footnote text-ink-muted`, and `-my-1 py-1`. An inline formula of the excerpt can go above or below the line of text, for example a fraction. `truncate` cuts at the edge of the padding, thus the padding keeps the formula complete. The negative margin keeps the height of the row.
+
 The results page can use the halo. Do not use confetti or sound.
 
 ### 13.9 Review of a question
@@ -1528,6 +1530,8 @@ The description of an exam, a question, an answer option, and an explanation are
 | Heading (all levels) | A paragraph with `font-semibold` |
 | Inline code | `font-mono text-footnote rounded-badge bg-surface-inset px-1.5 py-0.5` |
 | Code block | The `pre` element gets `overflow-x-auto rounded-field bg-surface-inset p-4 font-mono text-footnote` (section 13.4). No color for the syntax |
+| Inline formula | The output of KaTeX in the line of text. The color is the color of the text. KaTeX sets the font and the size |
+| Display formula | A block in the center. The space above and below is the space between blocks. A formula that is wider than the container scrolls in its own block. A display formula in a line of text is a block between the two parts of the text, with `0.5rem` above and below |
 | Table | The table in a `<div class="overflow-x-auto">`. Each cell has `border-b border-separator px-3 py-2`. A header cell adds `text-left font-semibold` |
 | Link | Only for an address that starts with `https://`: `<a target="_blank" rel="noopener noreferrer" class="text-accent underline">`. All other addresses: the text of the link with no `<a>` |
 | Image | Only for an address that starts with `https://`: `<img>` with `alt`, `loading="lazy"`, `referrerPolicy="no-referrer"`, and `rounded-block max-w-full`. All other addresses: the text alternative |
@@ -1536,6 +1540,11 @@ The description of an exam, a question, an answer option, and an explanation are
 - The container has `break-words`, thus a long word does not make the page wider. A table and a code block scroll in their own container.
 - The component never puts a block element in a `<p>`. A refused link or image is plain text.
 - Footnotes are not supported.
+- A formula uses `$…$` (inline) and `$$…$$` (display). `remark-math` and `rehype-katex` render it on the server with KaTeX. The browser gets the style sheet and the fonts of KaTeX, and no JavaScript.
+- The style sheet of KaTeX has no cascade layer. Do not put it in a layer below `base`: the reset of Tailwind is in `base`, and it then removes the margins, the padding, and the borders that KaTeX uses for fractions, indexes, roots, and boxes.
+- The three rules of section 15.1 for the display formula are also out of a layer, and each one has the class two times. Thus they win against the style sheet of KaTeX in each order of the files.
+- A formula with an error shows its source, or the name of the unknown command, in `--danger`.
+- A code block with the language `math` stays a code block.
 
 ### 13.13 Leaderboard row
 
@@ -2032,6 +2041,25 @@ Replace the content of the file with this block.
   padding-left: env(safe-area-inset-left, 0px);
   padding-right: env(safe-area-inset-right, 0px);
 }
+
+/* MATH (section 13.12) -----------------------------------------------------
+   These rules are out of a layer, because the style sheet of KaTeX is out of a layer.
+   Each selector has the class two times, thus the rule wins against KaTeX in each order of the files.
+   A formula that is wider than the container scrolls in its own block. */
+.katex-display.katex-display {
+  margin: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-block: 0.25rem;
+}
+/* A display formula in a line of text. */
+p > .katex-display.katex-display {
+  margin-block: 0.5rem;
+}
+/* The space between blocks (space-y-3). The first rule also wins against the space class of the container. */
+:not(p) > .katex-display.katex-display:not(:last-child) {
+  margin-block-end: 0.75rem;
+}
 ```
 
 ### 15.2 Fonts, theme, and viewport: `src/app/layout.tsx`
@@ -2040,6 +2068,7 @@ Replace the content of the file with this block.
 import type { Metadata, Viewport } from "next";
 import { Geist_Mono, Inter, SN_Pro } from "next/font/google";
 import { ThemeSync } from "@/components/theme-sync";
+import "katex/dist/katex.min.css";
 import "./globals.css";
 
 const inter = Inter({
@@ -2118,6 +2147,12 @@ pnpm add @phosphor-icons/react
 
 In a Server Component, import icons from `@phosphor-icons/react/ssr`.
 
+```bash
+pnpm add -E katex@0.16.47 rehype-katex@7.0.1 remark-math@6.0.0 remark-parse@11.0.0 unified@11.0.5
+```
+
+`katex` stays at 0.16, because `rehype-katex` 7 needs it. The style sheet and the HTML must come from the same version.
+
 ### 15.5 What was tested
 
 Date of the tests: 2026-11-27.
@@ -2132,6 +2167,7 @@ Date of the tests: 2026-11-27.
 | The ring component, rendered in Chrome from a Next.js build, in the two themes | Examined on screenshots |
 | The ring colors for red-green color blindness | Calculated with a simulation |
 | The `@phosphor-icons/react` package (2.1.10) in this project, on 2026-11-27 | Pass. It builds in Server and Client Components. It does not set `aria-hidden` by default (section 10) |
+| The math render with KaTeX 0.16.47 (sections 13.12 and 15.1) in Chrome (headless, production build, two themes, 390 and 1280 pixels), on 2026-12-02 | Pass. Safari is not checked yet (pending: the owner) |
 
 Not tested:
 

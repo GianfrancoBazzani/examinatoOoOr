@@ -1,6 +1,7 @@
 import type { Icon } from "@phosphor-icons/react";
 import { CaretRightIcon, CheckIcon, FlagIcon, MinusIcon, XIcon } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
+import { InlineFormula } from "@/components/markdown";
 import { reviewPath } from "@/lib/attempt-api";
 import type { ResultsData } from "@/lib/data/results";
 import type { QuestionResult } from "@/lib/exam/score";
@@ -55,8 +56,16 @@ export function ReviewList({
                       <FlagIcon aria-hidden weight="fill" size={16} className="flex-none text-warning" />
                     ) : null}
                   </span>
-                  <span lang={language} className="block truncate text-footnote text-ink-muted contain-inline-size">
-                    {row.excerpt}
+                  {/* STYLE 13.8: truncate cuts at the edge of the padding. The padding keeps a formula
+                      that goes above or below the line (a fraction) complete, and the negative margin
+                      keeps the height of the row. */}
+                  <span
+                    lang={language}
+                    className="-my-1 block truncate py-1 text-footnote text-ink-muted contain-inline-size"
+                  >
+                    {row.excerpt.map((part, index) =>
+                      part.kind === "math" ? <InlineFormula key={index} tex={part.value} /> : part.value,
+                    )}
                   </span>
                 </span>
                 {/* With no space next to the title (a narrow screen, large text), the word and the

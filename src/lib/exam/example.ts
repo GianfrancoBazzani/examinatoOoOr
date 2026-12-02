@@ -46,3 +46,26 @@ export const EXAMPLE_EXAM: unknown = deepFreeze({
     },
   ],
 });
+
+const EXAMPLE_FIELDS = EXAMPLE_EXAM as { questions: unknown[] } & Record<string, unknown>;
+
+/** The example that get_exam_schema gives: EXAMPLE_EXAM and one question with formulas. Frozen. */
+export const SCHEMA_EXAMPLE_EXAM: unknown = deepFreeze({
+  ...EXAMPLE_FIELDS,
+  questions: [
+    ...EXAMPLE_FIELDS.questions,
+    {
+      id: "allele-frequency",
+      type: "single_choice",
+      prompt:
+        "A population is in Hardy-Weinberg equilibrium:\n\n$$\np^2 + 2pq + q^2 = 1\n$$\n\nThe frequency of the allele $a$ is $q = 0.3$. What is the frequency of the genotype $Aa$?",
+      options: [
+        { id: "a", text: "$2pq = 0.42$", correct: true },
+        { id: "b", text: "$q^2 = 0.09$" },
+        { id: "c", text: "$p^2 = 0.49$" },
+      ],
+      points: 1,
+      explanation: "$p = 1 - q = 0.7$, thus $2pq = 2 \\times 0.7 \\times 0.3 = 0.42$.",
+    },
+  ],
+});

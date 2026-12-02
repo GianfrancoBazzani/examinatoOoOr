@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Geist_Mono, Inter, SN_Pro } from "next/font/google";
 import { ThemeSync } from "@/components/theme-sync";
+import "katex/dist/katex.min.css";
 import "./globals.css";
 
 const inter = Inter({

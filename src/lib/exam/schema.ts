@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { fieldRule, isRecord, type RuleIssue } from "@/lib/exam/messages";
+import { mathIssues } from "@/lib/exam/math";
 import { questionRuleIssues, questionSchema, type Question } from "@/lib/exam/types";
 
 // The schema of the exam document (spec 8.2 and 8.4). It validates the fields
@@ -76,22 +77,25 @@ const IMAGE_WITHOUT_ALT = /!\[\s*\][([]/;
 const IMAGE_ALT_MESSAGE = "an image must have a text alternative: ![text](https://…).";
 
 // The Markdown fields of the document (spec 8.5) with their paths.
-function markdownFields(input: Record<string, unknown>): { path: (string | number)[]; value: unknown }[] {
-  const fields: { path: (string | number)[]; value: unknown }[] = [
-    { path: ["description"], value: input.description },
+// "trim" is true when the schema trims the stored value (prompt and option text).
+type MarkdownField = { path: (string | number)[]; value: unknown; trim: boolean };
+
+function markdownFields(input: Record<string, unknown>): MarkdownField[] {
+  const fields: MarkdownField[] = [
+    { path: ["description"], value: input.description, trim: false },
   ];
   if (!Array.isArray(input.questions)) return fields;
   input.questions.forEach((question, index) => {
     if (!isRecord(question)) return;
-    fields.push({ path: ["questions", index, "prompt"], value: question.prompt });
+    fields.push({ path: ["questions", index, "prompt"], value: question.prompt, trim: true });
     if (Array.isArray(question.options)) {
       question.options.forEach((option, optionIndex) => {
         if (isRecord(option)) {
-          fields.push({ path: ["questions", index, "options", optionIndex, "text"], value: option.text });
+          fields.push({ path: ["questions", index, "options", optionIndex, "text"], value: option.text, trim: true });
         }
       });
     }
-    fields.push({ path: ["questions", index, "explanation"], value: question.explanation });
+    fields.push({ path: ["questions", index, "explanation"], value: question.explanation, trim: false });
   });
   return fields;
 }
@@ -104,8 +108,14 @@ function documentRuleIssues(input: unknown): RuleIssue[] {
   if (!isRecord(input)) return [];
   const issues: RuleIssue[] = [];
   for (const field of markdownFields(input)) {
-    if (typeof field.value === "string" && IMAGE_WITHOUT_ALT.test(field.value)) {
+    if (typeof field.value !== "string") continue;
+    if (IMAGE_WITHOUT_ALT.test(field.value)) {
       issues.push({ path: field.path, message: IMAGE_ALT_MESSAGE });
+    }
+    // The rules read the value that the server stores.
+    const source = field.trim ? field.value.trim() : field.value;
+    for (const issue of mathIssues(source)) {
+      issues.push({ path: field.path, message: issue.message });
     }
   }
   if (!Array.isArray(input.questions)) return issues;
@@ -210,7 +220,24 @@ Markdown in a document: "description", "prompt", "text", and "explanation" are M
 - Images: supported for https URLs only. Write a text alternative for each image: ![text](https://…). An image with an empty text alternative is an error. The check also finds "![](" in inline code and in a code block: there, write the example in another form, for example with a word between the brackets. The app does not store image files.
 - Headings: the app shows a heading as bold text. The question is already the heading of the page.
 - HTML: not supported. The app shows HTML source as text.
-- Math notation: not supported.`;
+
+Math in a document: "description", "prompt", "text", and "explanation" can contain LaTeX formulas. KaTeX 0.16 renders them. "title" is plain text: write no formula there.
+- Inline formula: $…$ on one line, with no space next to each $. Example: The rate is $r = 5\\%$.
+- Display formula, form 1: $$…$$ on one line. Example: $$E = mc^2$$
+- Display formula, form 2: a line with only $$, then the lines of the formula, then a line with only $$. Use it for a formula of more than one line. All other forms are errors, for example "$$\\begin{aligned}" with the formula on the next lines.
+- JSON: write each backslash of LaTeX two times. "$\\\\frac{1}{2}$" is correct. With one backslash, JSON changes "\\frac", "\\beta", "\\theta", "\\rho", and "\\nu" to control characters.
+- Dollar sign: each $ is a delimiter. Write a dollar sign as \\$ (in JSON: "\\\\$"). In inline code and in a code block, $ is text. A formula cannot contain \\$: put the currency out of the formula, write \\text{USD}, or write \\text{\\textdollar} for the sign.
+- In a formula, Markdown does not change a backslash. Write \\,, \\{, \\}, \\_, and \\\\ as in LaTeX. In JSON, write two backslashes for each backslash of LaTeX: \\, is "\\\\," and \\\\ is "\\\\\\\\". Four backslashes for \\, are an error.
+- In a formula, _, *, <, >, and & need no escape. Letters with accents and € are correct in \\text{…}.
+- After the last $ of an inline formula, the next character is not a digit.
+- A $$…$$ formula of form 1 in a line of text shows as a block between the two parts of the text. In a list item or a block quote, each line of form 2 keeps the indent or the > of the block.
+- Percent: in a formula, write \\% (in JSON: "\\\\%"). A % with no backslash starts a comment.
+- After \\\\ (the line break of LaTeX), put a space or a line break, not a letter.
+- In a table, a formula cannot contain | or \\|. Write \\mid, \\vert, or \\Vert.
+- Not supported: \\( … \\) and \\[ … \\] as delimiters, a code block with the language "math", the commands that KaTeX does not know (https://katex.org/docs/supported), and the commands \\href, \\url, \\includegraphics, \\htmlClass, \\htmlId, \\htmlStyle, and \\htmlData.
+- The server refuses a document with a formula that it cannot render. The error gives the path and the correction.
+- The server cannot find a command that starts with \\n (for example \\neq or \\nu) that JSON changed to a line break in a display formula of form 2. Make sure that each backslash is written two times.
+- The third question of the example has formulas.`;
 
 export type QuestionIndex = Record<string, { type: Question["type"]; options: string[] }>;
 
