@@ -1,0 +1,74 @@
+import { expect, test } from "vitest";
+import { mathIssues } from "@/lib/exam/math";
+
+const BACKSPACE = String.fromCharCode(8);
+const TAB = String.fromCharCode(9);
+const FORM_FEED = String.fromCharCode(12);
+const RETURN = String.fromCharCode(13);
+const FENCE = "`".repeat(3);
+
+function rulesOf(source: string): string[] {
+  return mathIssues(source).map((issue) => issue.rule);
+}
+
+test.each([
+  ["an inline formula", "The value is $x^2 + \\frac{1}{2}$ here."],
+  ["a display formula on one line", "$$E = mc^2$$"],
+  ["a display formula in a line of text", "Thus $$E = mc^2$$ holds."],
+  ["a display block", "Thus:\n\n$$\n\\begin{aligned}\na &= b \\\\\nc &= d\n\\end{aligned}\n$$\n\nEnd."],
+  [
+    "a display block with Windows line ends",
+    "Thus:\r\n\r\n$$\r\n\\begin{aligned}\r\na &= b \\\\\r\nc &= d\r\n\\end{aligned}\r\n$$\r\n\r\nEnd.",
+  ],
+  ["a display block in a list item", "- item\n\n  $$\n  x = 1\n  $$"],
+  ["money with a backslash", "It costs \\$5 and \\$10."],
+  ["a dollar sign in code", "`=$G29*AA$25` and\n\n" + FENCE + "\n$5 and $10\n" + FENCE],
+  ["Spanish text in a formula", "$100\\text{ €}$ y $\\text{año}$ y $3{,}74 \\%$"],
+  ["LaTeX characters that Markdown also uses", "$a\\,b_1 * c_2$ and $\\{1,2\\}$ and $a \\\\ b$"],
+  ["a line break of LaTeX before a command", "$$\na \\\\\\alpha\n$$"],
+  ["text with no formula", "Which organelle makes most of the ATP? 50% of *cells* [1] (a)."],
+])("it accepts %s", (_name, source) => {
+  expect(rulesOf(source)).toEqual([]);
+});
+
+test.each([
+  ["two money signs", "It costs $5 and $10.", ["space-next-to-dollar"]],
+  ["two money signs with no space", "$5/$10", ["digit-after-dollar"]],
+  ["one dollar sign", "It costs $5.", ["dollar-in-text"]],
+  ["a percent sign in a formula", "$r = 5%$", ["percent"]],
+  ["a form feed (JSON \\frac)", "$" + FORM_FEED + "rac{1}{2}$", ["control-character"]],
+  ["a backspace (JSON \\beta)", "$" + BACKSPACE + "eta$", ["control-character"]],
+  ["a tab (JSON \\theta)", "$" + TAB + "heta$", ["tab-in-formula"]],
+  ["a carriage return (JSON \\rho)", "$" + RETURN + "ho$", ["tab-in-formula"]],
+  ["a line break in an inline formula (JSON \\nu)", "$\nu$", ["line-break"]],
+  ["a Windows line end in an inline formula", "$a\r\nb$", ["line-break"]],
+  ["a line break in a one-line display formula", "Thus: $$a = b\nc = d$$ end", ["line-break"]],
+  ["the notes form of a display block", "$$\\begin{aligned}\na &= b\n\\end{aligned}$$", ["block-opening-text"]],
+  ["a formula on the line of the first $$", "$$a = b\n$$", ["block-opening-text"]],
+  ["a block with $$ at the end of the last line", "$$\na = b$$", ["block-not-closed"]],
+  ["a block with no last $$", "Text\n\n$$\na = b\n\nMore text", ["block-not-closed"]],
+  ["an empty formula", "$ $", ["empty"]],
+  ["too many backslashes", "$\\\\frac{1}{2}$", ["double-backslash-letter"]],
+  ["a bar with a backslash in a table", "| a |\n|---|\n| $P(A \\| B)$ |", ["bar-in-table"]],
+  ["a bar in a table", "| a |\n|---|\n| $|x|$ |", ["dollar-in-text"]],
+  ["an unknown command", "$\\mathds{1}_A$", ["katex"]],
+  ["a missing brace", "$\\frac{1}{2$", ["katex"]],
+  ["an environment that needs a display formula", "$\\begin{align}a&=b\\end{align}$", ["katex"]],
+  ["a link command", "$\\href{https://a.b}{x}$", ["command-not-permitted"]],
+  ["an HTML command", "$\\htmlClass{a}{x}$", ["command-not-permitted"]],
+  ["bracket delimiters", "\\(x^2\\) and more", ["bracket-delimiter"]],
+  ["a code block with the language math", "~~~Math\nx^2\n~~~", ["math-code-block"]],
+])("it refuses %s", (_name, source, rules) => {
+  expect(rulesOf(source)).toEqual(rules);
+});
+
+test("a message shows the formula and tells the correction", () => {
+  const [issue] = mathIssues("It costs $5 and $10.");
+  expect(issue.message).toContain('"$5 and $"');
+  expect(issue.message).toContain("\\$");
+});
+
+test("a message shows a maximum of 60 characters of the formula", () => {
+  const [issue] = mathIssues(`$\\mathds{1} + ${"x + ".repeat(40)}y$`);
+  expect(issue.message).toContain(`"${`$\\mathds{1} + ${"x + ".repeat(40)}`.slice(0, 60)}…"`);
+});
