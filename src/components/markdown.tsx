@@ -1,12 +1,18 @@
 import "server-only";
 
 import ReactMarkdown, { type Components } from "react-markdown";
+import rehypeKatex from "rehype-katex";
 import remarkGfm from "remark-gfm";
+import { KATEX_RENDER_SETTINGS, MATH_REMARK_PLUGINS } from "@/lib/exam/math";
 
 // STYLE 13.12, spec 7.9 and 8.5. Renders Markdown on the server as React elements, thus the
 // library is not in the JavaScript of the browser. No rehype-raw and no dangerouslySetInnerHTML:
 // react-markdown turns each piece of HTML source into a text node (skipHtml is false by default),
 // thus HTML shows as text and cannot run a script (spec 19.1).
+// Math (design 8.1, STYLE 13.12): remark-math and the plugins of `@/lib/exam/math` read `$…$` and
+// `$$…$$`, and rehype-katex renders each formula with KaTeX on the server. The browser gets the
+// style sheet and the fonts of KaTeX (root layout), and no JavaScript. A formula with an error
+// never throws: its source, or the name of the unknown command, shows in `--danger`.
 
 // Spec 8.5 and 19.1: links and images accept only https addresses.
 function isHttps(url: unknown): url is string {
@@ -34,7 +40,13 @@ function remarkHtmlBlockAsParagraph() {
   return walk;
 }
 
-type HastNode = { type: string; tagName?: string; value?: string; children?: HastNode[] };
+type HastNode = {
+  type: string;
+  tagName?: string;
+  value?: string;
+  properties?: { className?: unknown };
+  children?: HastNode[];
+};
 
 // A loose list (blank lines between its items) puts the blocks of each item in <p> elements.
 // A tight list has only inline children in an item.
@@ -52,6 +64,21 @@ function textOf(node: HastNode | undefined): string {
   return (node.children ?? []).map(textOf).join("");
 }
 
+// True if the only child of the paragraph is a display formula. A `$$…$$` formula alone in its
+// paragraph is then a block of the container, as a formula of form 2 (STYLE 13.12).
+function isDisplayFormulaOnly(node: HastNode | undefined): boolean {
+  const children = node?.children ?? [];
+  if (children.length !== 1) return false;
+  const [child] = children;
+  const className = child.properties?.className;
+  return (
+    child.type === "element" &&
+    child.tagName === "span" &&
+    Array.isArray(className) &&
+    className.includes("katex-display")
+  );
+}
+
 function Heading({ children }: { children?: React.ReactNode }) {
   // The question is already the heading of the page (spec 8.5).
   return <p className="font-semibold">{children}</p>;
@@ -64,7 +91,7 @@ const components: Components = {
   h4: Heading,
   h5: Heading,
   h6: Heading,
-  p: ({ children }) => <p>{children}</p>,
+  p: ({ node, children }) => (isDisplayFormulaOnly(node) ? <>{children}</> : <p>{children}</p>),
   blockquote: ({ children }) => (
     <blockquote className="space-y-3 border-l-2 border-separator pl-4 text-ink-muted">{children}</blockquote>
   ),
@@ -161,7 +188,12 @@ export function Markdown({
 }): React.JSX.Element {
   return (
     <div lang={lang} className={["space-y-3 break-words", className].filter(Boolean).join(" ")}>
-      <ReactMarkdown remarkPlugins={[remarkGfm, remarkHtmlBlockAsParagraph]} components={components} urlTransform={urlTransform}>
+      <ReactMarkdown
+        remarkPlugins={[remarkGfm, ...MATH_REMARK_PLUGINS, remarkHtmlBlockAsParagraph]}
+        rehypePlugins={[[rehypeKatex, KATEX_RENDER_SETTINGS]]}
+        components={components}
+        urlTransform={urlTransform}
+      >
         {source}
       </ReactMarkdown>
     </div>
