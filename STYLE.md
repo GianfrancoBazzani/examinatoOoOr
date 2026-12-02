@@ -2166,6 +2166,7 @@ Date of the tests: 2026-11-27.
 | The ring component, rendered in Chrome from a Next.js build, in the two themes | Examined on screenshots |
 | The ring colors for red-green color blindness | Calculated with a simulation |
 | The `@phosphor-icons/react` package (2.1.10) in this project, on 2026-11-27 | Pass. It builds in Server and Client Components. It does not set `aria-hidden` by default (section 10) |
+| The math render with KaTeX 0.16.47 (sections 13.12 and 15.1) in Chrome (headless, production build, two themes, 390 and 1280 pixels), on 2026-12-02 | Pass. Safari is not checked yet (pending: the owner) |
 
 Not tested:
 
