@@ -820,13 +820,14 @@ The page header scrolls with the page. The `<h1>` has `break-words`, thus a long
       <button aria-label="Close" class="pressable grid size-11 flex-none place-items-center rounded-full bg-fill"><!-- icon: x, bold, 16px --></button>
     </div>
   </div>
-  <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-5"><!-- content --></div>
+  <div class="min-h-0 flex-auto overflow-y-auto overscroll-contain px-5 pb-5"><!-- content --></div>
 </section>
 ```
 
 - Compact: a sheet at the bottom, with a gap of 8px to the edges of the screen.
 - Medium and wide: a dialog in the center, with a maximum width of 28rem.
 - The title and the close button stay in view. The content below them scrolls.
+- The content area uses `flex-auto`. Do not use `flex-1` there: in Safari 18 and earlier, the content then gets no height when the height of the panel is `fit-content`.
 - A sheet and a dialog use `bg-surface`. In them, use `bg-surface-inset` for a group of content, not a second card.
 - A dialog that asks for a decision has its buttons at the bottom. The main action is at the right on desktop and at the top on phone.
 - Use the `<dialog>` element with `showModal()`, or a library with the same behavior: the focus stays in the dialog, the Escape key closes it, a press on the scrim closes it, and the focus returns to the element that opened it.

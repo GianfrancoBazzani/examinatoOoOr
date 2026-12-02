@@ -119,7 +119,9 @@ export function Sheet({
           ) : null}
         </div>
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-5">{open ? children : null}</div>
+      {/* `flex-auto`, not `flex-1`: the height of the dialog is `fit-content`. Safari 18 and
+          earlier resolve the `0%` basis of `flex-1` to zero there, thus the content gets no height. */}
+      <div className="min-h-0 flex-auto overflow-y-auto overscroll-contain px-5 pb-5">{open ? children : null}</div>
     </dialog>
   );
 }
