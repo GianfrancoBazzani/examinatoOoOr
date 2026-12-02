@@ -1465,6 +1465,8 @@ The word at the end of a review row uses `text-footnote font-semibold`, smaller 
 
 A question that the student flagged shows a flag icon (`fill`, 16px, `text-warning`) after its title.
 
+The second line of a review row is the excerpt of the prompt: `block truncate text-footnote text-ink-muted`, and `-my-1 py-1`. An inline formula of the excerpt can go above or below the line of text, for example a fraction. `truncate` cuts at the edge of the padding, thus the padding keeps the formula complete. The negative margin keeps the height of the row.
+
 The results page can use the halo. Do not use confetti or sound.
 
 ### 13.9 Review of a question
