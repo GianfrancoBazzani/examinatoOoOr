@@ -3,7 +3,7 @@ import { and, eq, ne, sql } from "drizzle-orm";
 import { isUuid } from "@/lib/attempt-api";
 import { db } from "@/lib/db/client";
 import { attempt, exam, examVersion } from "@/lib/db/schema";
-import { promptExcerpt } from "@/lib/exam/excerpt";
+import { promptExcerpt, type ExcerptPart } from "@/lib/exam/excerpt";
 import type { ExamDocument } from "@/lib/exam/schema";
 import { questionResult, type QuestionResult } from "@/lib/exam/score";
 import type { Question } from "@/lib/exam/types";
@@ -32,7 +32,7 @@ export type ResultsData = {
   passMarkPercent: number;
   durationSeconds: number;
   timeLimitSeconds: number | null;
-  rows: { number: number; excerpt: string; result: QuestionResult; flagged: boolean }[];
+  rows: { number: number; excerpt: ExcerptPart[]; result: QuestionResult; flagged: boolean }[];
   canRetry: boolean;
 };
 

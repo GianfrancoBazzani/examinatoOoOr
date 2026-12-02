@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
 import { EXAMPLE_EXAM, SCHEMA_EXAMPLE_EXAM } from "@/lib/exam/example";
+import { promptExcerpt } from "@/lib/exam/excerpt";
 import { mathIssues } from "@/lib/exam/math";
 import { EXAM_RULES_TEXT, parseExamDocument } from "@/lib/exam/schema";
 
@@ -116,4 +117,19 @@ test("the example of get_exam_schema is a correct document with formulas", () =>
 test("the rules text tells the format of a formula", () => {
   expect(EXAM_RULES_TEXT).toContain('"$\\\\frac{1}{2}$"');
   expect(EXAM_RULES_TEXT).not.toContain("Math notation: not supported");
+});
+
+// The excerpt of the review list (design 9.1). "{…}" is a math part.
+test.each([
+  ["an inline formula", "What is $\\frac{1}{2}$?", "What is {\\frac{1}{2}}?"],
+  ["a display formula after text", "Thus $$E = mc^2$$ holds.", "Thus…"],
+  ["a display block first", "$$\nx = 1\n$$\n\nWhat is **x**?", "What is x?"],
+  ["a formula past the limit", `${"a".repeat(75)} $x + y + z$`, `${"a".repeat(75)}…`],
+  ["a first formula longer than the limit", `$${"x".repeat(85)}$ text`, `{${"x".repeat(85)}}…`],
+  ["text past the limit", "word ".repeat(20), `${"word ".repeat(16).trimEnd()}…`],
+])("the excerpt of %s", (_name, prompt, expected) => {
+  const shown = promptExcerpt(prompt)
+    .map((part) => (part.kind === "math" ? `{${part.value}}` : part.value))
+    .join("");
+  expect(shown).toBe(expected);
 });
