@@ -9,7 +9,7 @@ import {
   adminReplaceExam,
   adminSetExamStatus,
 } from "@/lib/data/admin-exams";
-import { EXAMPLE_EXAM } from "@/lib/exam/example";
+import { SCHEMA_EXAMPLE_EXAM } from "@/lib/exam/example";
 import { EXAM_RULES_TEXT, examJsonSchema, parseExamDocument, type ExamError } from "@/lib/exam/schema";
 import { EXAM_STATUSES } from "@/lib/exam/status";
 import { plural } from "@/lib/format";
@@ -65,7 +65,7 @@ export function registerExamTools(server: McpServer, context: { origin: string }
     {
       title: "Get the exam schema",
       description:
-        "Returns the JSON Schema of the exam document, the rules of the document and of its Markdown as text, and one example document. Read it before you write a document for create_exam or replace_exam.",
+        "Returns the JSON Schema of the exam document, the rules of the document, of its Markdown, and of its math as text, and one example document. Read it before you write a document for create_exam or replace_exam.",
       inputSchema: z.object({}),
       outputSchema: z.object({
         schema: documentOutput,
@@ -79,7 +79,7 @@ export function registerExamTools(server: McpServer, context: { origin: string }
         toolResult({
           schema: examJsonSchema() as Record<string, unknown>,
           rules: EXAM_RULES_TEXT,
-          example: EXAMPLE_EXAM as Record<string, unknown>,
+          example: SCHEMA_EXAMPLE_EXAM as Record<string, unknown>,
         }),
       ),
   );
