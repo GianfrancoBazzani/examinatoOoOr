@@ -29,6 +29,7 @@ test.each([
   ["Spanish text in a formula", "$100\\text{ €}$ y $\\text{año}$ y $3{,}74 \\%$"],
   ["LaTeX characters that Markdown also uses", "$a\\,b_1 * c_2$ and $\\{1,2\\}$ and $a \\\\ b$"],
   ["a line break of LaTeX before a command", "$$\na \\\\\\alpha\n$$"],
+  ["money with a backslash in an image alt", "![cost \\$5](https://a.b/c.png)"],
   ["text with no formula", "Which organelle makes most of the ATP? 50% of *cells* [1] (a)."],
 ])("it accepts %s", (_name, source) => {
   expect(rulesOf(source)).toEqual([]);
@@ -59,6 +60,7 @@ test.each([
   ["an environment that needs a display formula", "$\\begin{align}a&=b\\end{align}$", ["katex"]],
   ["a link command", "$\\href{https://a.b}{x}$", ["command-not-permitted"]],
   ["an HTML command", "$\\htmlClass{a}{x}$", ["command-not-permitted"]],
+  ["a dollar sign in an image alt", "![cost $5](https://a.b/c.png)", ["dollar-in-text"]],
   ["bracket delimiters", "\\(x^2\\) and more", ["bracket-delimiter"]],
   ["a code block with the language math", "~~~Math\nx^2\n~~~", ["math-code-block"]],
 ])("it refuses %s", (_name, source, rules) => {
@@ -116,6 +118,7 @@ test("the example of get_exam_schema is a correct document with formulas", () =>
 
 test("the rules text tells the format of a formula", () => {
   expect(EXAM_RULES_TEXT).toContain('"$\\\\frac{1}{2}$"');
+  expect(EXAM_RULES_TEXT).toContain("Markdown does not change a backslash");
   expect(EXAM_RULES_TEXT).not.toContain("Math notation: not supported");
 });
 

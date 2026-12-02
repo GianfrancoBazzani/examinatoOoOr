@@ -201,7 +201,11 @@ export function Markdown({
 }
 
 // The paragraph of the source `$…$` gives only its children, thus the formula stays in the line.
-const inlineFormulaComponents: Components = { p: ({ children }) => <>{children}</> };
+const inlineFormulaComponents: Components = {
+  a: components.a,
+  img: components.img,
+  p: ({ children }) => <>{children}</>,
+};
 
 /** One inline formula, for a line of plain text. `tex` is the content of the formula, with no `$`. */
 export function InlineFormula({ tex }: { tex: string }): React.JSX.Element {
@@ -210,6 +214,7 @@ export function InlineFormula({ tex }: { tex: string }): React.JSX.Element {
       remarkPlugins={MATH_REMARK_PLUGINS}
       rehypePlugins={[[rehypeKatex, KATEX_RENDER_SETTINGS]]}
       components={inlineFormulaComponents}
+      urlTransform={urlTransform}
     >
       {`$${tex}$`}
     </ReactMarkdown>

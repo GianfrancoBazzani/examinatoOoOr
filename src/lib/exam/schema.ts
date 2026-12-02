@@ -226,7 +226,11 @@ Math in a document: "description", "prompt", "text", and "explanation" can conta
 - Display formula, form 1: $$…$$ on one line. Example: $$E = mc^2$$
 - Display formula, form 2: a line with only $$, then the lines of the formula, then a line with only $$. Use it for a formula of more than one line. All other forms are errors, for example "$$\\begin{aligned}" with the formula on the next lines.
 - JSON: write each backslash of LaTeX two times. "$\\\\frac{1}{2}$" is correct. With one backslash, JSON changes "\\frac", "\\beta", "\\theta", "\\rho", and "\\nu" to control characters.
-- Dollar sign: each $ is a delimiter. Write a dollar sign as \\$ (in JSON: "\\\\$"). In inline code and in a code block, $ is text. A formula cannot contain \\$: put the currency out of the formula, or write \\text{USD}.
+- Dollar sign: each $ is a delimiter. Write a dollar sign as \\$ (in JSON: "\\\\$"). In inline code and in a code block, $ is text. A formula cannot contain \\$: put the currency out of the formula, write \\text{USD}, or write \\text{\\textdollar} for the sign.
+- In a formula, Markdown does not change a backslash. Write \\,, \\{, \\}, \\_, and \\\\ as in LaTeX. In JSON, write two backslashes for each backslash of LaTeX: \\, is "\\\\," and \\\\ is "\\\\\\\\". Four backslashes for \\, are an error.
+- In a formula, _, *, <, >, and & need no escape. Letters with accents and € are correct in \\text{…}.
+- After the last $ of an inline formula, the next character is not a digit.
+- A $$…$$ formula of form 1 in a line of text shows as a block between the two parts of the text. In a list item or a block quote, each line of form 2 keeps the indent or the > of the block.
 - Percent: in a formula, write \\% (in JSON: "\\\\%"). A % with no backslash starts a comment.
 - After \\\\ (the line break of LaTeX), put a space or a line break, not a letter.
 - In a table, a formula cannot contain | or \\|. Write \\mid, \\vert, or \\Vert.

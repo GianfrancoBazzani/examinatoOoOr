@@ -197,7 +197,15 @@ const FORMULA_RULES: [FormulaRule, (facts: FormulaFacts) => boolean][] = [
 // with no U+0332 (the line under the bad part of the formula).
 function katexReason(error: unknown): string {
   const message = error instanceof Error ? error.message : String(error);
-  return message.replace(/^KaTeX parse error: /, "").replace(/̲/g, "");
+  return message.replace(/^KaTeX parse error: /, "").replace(/\u0332/g, "");
+}
+
+// The source of the alt text of an image or an image reference: the text between "![" and its
+// "]". The "alt" field of the node has no "$" of a formula, thus the rule reads the source.
+function altSource(node: MarkdownNode, source: string): string {
+  const src = sourceOf(node, source);
+  const end = node.type === "image" ? src.lastIndexOf("](") : src.lastIndexOf("][");
+  return src.slice(2, end === -1 ? src.length - 1 : end);
 }
 
 // The first rule that a formula breaks (design 7.2, rules 2 to 13), or null.
@@ -222,10 +230,10 @@ function formulaIssue(node: MarkdownNode, source: string, inTable: boolean): Mat
   const commands = new Set<string>();
   try {
     katex.renderToString(facts.value, {
+      ...KATEX_RENDER_SETTINGS,
       displayMode: facts.display,
       throwOnError: true,
-      strict: "ignore",
-      maxSize: 50,
+      errorColor: undefined,
       trust: (context) => {
         commands.add(context.command);
         return false;
@@ -263,12 +271,12 @@ export function mathIssues(source: string): MathIssue[] {
     if (node.type === "math" || node.type === "inlineMath") {
       const issue = formulaIssue(node, source, inTable);
       if (issue) issues.push(issue);
-    } else if (node.type === "text") {
-      const src = sourceOf(node, source);
+    } else if (node.type === "text" || ((node.type === "image" || node.type === "imageReference") && node.alt)) {
+      const src = node.type === "text" ? sourceOf(node, source) : altSource(node, source);
       if (DOLLAR_WITHOUT_BACKSLASH.test(src)) {
         addFieldIssue("dollar-in-text", MESSAGES["dollar-in-text"](excerpt(node, source)));
       }
-      if (BRACKET_DELIMITER.test(src)) {
+      if (node.type === "text" && BRACKET_DELIMITER.test(src)) {
         addFieldIssue("bracket-delimiter", MESSAGES["bracket-delimiter"](excerpt(node, source)));
       }
     } else if (node.type === "code" && node.lang?.toLowerCase() === "math") {
